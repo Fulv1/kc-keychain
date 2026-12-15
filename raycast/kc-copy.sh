@@ -7,10 +7,11 @@
 
 # Optional parameters:
 # @raycast.packageName Keychain Secrets
-# @raycast.argument1 { "type": "text", "placeholder": "Variable name (e.g. OPENAI_API_KEY)" }
+# @kc.dropdown_arg1
+# @raycast.argument1 {"type": "dropdown", "placeholder": "Select secret in Keychain", "data": [{"title": "Run kc sync-raycast to populate", "value": ""}]}
 
 # Documentation:
-# @raycast.description Copy secret to clipboard using NSPasteboard ConcealedType (ignored by Raycast Clipboard History, auto-clears in 45s).
+# @raycast.description Pick a secret from a dropdown and copy its live Keychain value (ConcealedType: hidden from Raycast Clipboard History, auto-clears in 45s).
 # @raycast.author Fulv1
 
 set -euo pipefail

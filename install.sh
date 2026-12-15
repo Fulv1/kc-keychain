@@ -14,5 +14,6 @@ echo "  zsh  (~/.zshrc):                         [ -x \"\$HOME/.local/bin/kc\" ]
 echo "  bash (~/.bashrc):                        [ -x \"\$HOME/.local/bin/kc\" ] && eval \"\$(\"\$HOME/.local/bin/kc\" env sh)\""
 echo "  fish (~/.config/fish/conf.d/kc.fish):    test -x \$HOME/.local/bin/kc; and \$HOME/.local/bin/kc env fish | source"
 echo ""
-echo "Optional Raycast Script Commands:"
-echo "  Add '${REPO_DIR}/raycast' as a Script Directory in Raycast Settings -> Extensions -> Script Commands."
+echo "Optional Raycast Script Commands (with auto-synced variable dropdowns):"
+echo "  mkdir -p ~/.Raycast/Scripts-Dir && cp \"${REPO_DIR}\"/raycast/*.sh ~/.Raycast/Scripts-Dir/"
+echo "  kc sync-raycast ~/.Raycast/Scripts-Dir"

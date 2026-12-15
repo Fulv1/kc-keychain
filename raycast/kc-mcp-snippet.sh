@@ -7,10 +7,11 @@
 
 # Optional parameters:
 # @raycast.packageName Keychain Secrets
-# @raycast.argument1 { "type": "text", "placeholder": "Variable name (e.g. OPENAI_API_KEY)" }
+# @kc.dropdown_arg1
+# @raycast.argument1 {"type": "dropdown", "placeholder": "Select secret in Keychain", "data": [{"title": "Run kc sync-raycast to populate", "value": ""}]}
 
 # Documentation:
-# @raycast.description Copy zero-plaintext MCP JSON block to clipboard and show CLI / Raycast usage.
+# @raycast.description Pick a secret from a dropdown, copy its zero-plaintext MCP JSON block, and display CLI / Raycast usage.
 # @raycast.author Fulv1
 
 set -euo pipefail

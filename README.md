@@ -6,7 +6,7 @@
 
 <a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 1.0.0"></a>
 <a href="#quick-start"><img src="docs/assets/badges/status.svg" alt="status: stable"></a>
-<a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 6/6 passing"></a>
+<a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 7/7 passing"></a>
 <a href="LICENSE"><img src="docs/assets/badges/license.svg" alt="license: MIT"></a>
 
 ### Keep API keys out of `.zshrc`, `.env`, MCP JSON files, and clipboard history on macOS.
@@ -140,12 +140,13 @@ In Raycast **Settings -> AI -> MCP**, edit any stdio server:
 
 ### Raycast Script Commands
 
-Add this repository's `raycast/` folder in **Raycast Settings -> Extensions -> Script Commands** to get five commands under **Keychain Secrets**:
-- **Secret: Set / Rotate in Keychain** (masked input field, scope selector)
+Copy `raycast/*.sh` into your Raycast Script Directory (for example `~/.Raycast/Scripts-Dir/`) and run `kc sync-raycast` once. Every subsequent `kc set`, `rename`, or `delete` automatically refreshes the searchable variable dropdowns (variable names only, never values) across six commands under **Keychain Secrets**:
+- **Secret: Set / Rotate in Keychain** (create a new secret or update by name, scope selector)
+- **Secret: Rotate Existing in Keychain** (searchable dropdown of existing secrets + masked value)
+- **Secret: Copy Value (Concealed)** (searchable dropdown, invisible to Raycast Clipboard History, 45s auto-wipe)
+- **Secret: Copy MCP / CLI Wrapper** (searchable dropdown, copies ready-to-paste JSON snippet)
 - **Secret: Cockpit & Audit (Keychain)** (lengths and `sha256[:8]` prefixes)
-- **Secret: Copy Value (Concealed)** (invisible to Raycast Clipboard History, 45s auto-wipe)
-- **Secret: Copy MCP / CLI Wrapper** (copies ready-to-paste JSON snippet)
-- **Secret: Delete from Keychain**
+- **Secret: Delete from Keychain** (searchable dropdown)
 
 ## Safeguards
 

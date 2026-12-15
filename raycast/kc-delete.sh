@@ -7,10 +7,11 @@
 
 # Optional parameters:
 # @raycast.packageName Keychain Secrets
-# @raycast.argument1 { "type": "text", "placeholder": "Variable name" }
+# @kc.dropdown_arg1
+# @raycast.argument1 {"type": "dropdown", "placeholder": "Select secret in Keychain", "data": [{"title": "Run kc sync-raycast to populate", "value": ""}]}
 
 # Documentation:
-# @raycast.description Delete a secret from macOS Keychain, launchctl, and shell/MCP registries.
+# @raycast.description Pick a secret from a dropdown and delete it from macOS Keychain, launchctl, and registries.
 # @raycast.author Fulv1
 
 set -euo pipefail

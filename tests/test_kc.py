@@ -114,6 +114,26 @@ class TestKcKeychainIntegration(unittest.TestCase):
         dl = self.run_kc("delete", "TEST_BETA")
         self.assertEqual(dl.returncode, 0)
 
+    def test_sync_raycast_populates_dropdown_names_without_values(self):
+        rc_dir = os.path.join(self.tmp.name, "raycast-scripts")
+        os.makedirs(rc_dir, exist_ok=True)
+        sample = os.path.join(rc_dir, "kc-copy.sh")
+        with open(sample, "w") as f:
+            f.write(
+                "#!/bin/bash\n"
+                "# @kc.dropdown_arg1\n"
+                '# @raycast.argument1 {"type": "dropdown", "placeholder": "Select", "data": []}\n'
+            )
+        self.env["KC_RAYCAST_DIR"] = rc_dir
+        dummy_val = "example-test-value"
+        r = self.run_kc("set-stdin", "TEST_MCP", "--mcp-only", input_text=dummy_val)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(sample) as f:
+            updated = f.read()
+        self.assertIn("TEST_MCP (mcp-only)", updated)
+        self.assertNotIn(dummy_val, updated)
+        self.run_kc("delete", "TEST_MCP")
+
 
 if __name__ == "__main__":
     unittest.main()
