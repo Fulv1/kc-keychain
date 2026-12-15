@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a reproducible issue or unexpected behaviour.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Note:** Never include live API keys, credentials, or private data in public issues. See [SECURITY.md](../blob/main/SECURITY.md) for security disclosures.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Steps to reproduce and actual output (redacted).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Version & OS
+      placeholder: "v1.0.0, Python 3.12, macOS 15, zsh / bash / fish"
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Checklist
+      options:
+        - label: I redacted all secrets, tokens, and private identifiers from logs and snippets.
+          required: true

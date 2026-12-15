@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="kc-keychain: Zero-plaintext macOS Keychain secret injector for shells, CLI tools, Raycast, and MCP servers.">
+  <title>kc-keychain: Zero-plaintext macOS Keychain secret injector for shells, CLI tools, Raycast, and MCP servers.</title>
+  <defs>
+    <radialGradient id="glow" cx="82%" cy="18%" r="65%">
+      <stop offset="0" stop-color="#2563EB" stop-opacity=".55"/>
+      <stop offset=".55" stop-color="#1E40AF" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="6%" cy="100%" r="45%">
+      <stop offset="0" stop-color="#0EA5E9" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="line" gradientUnits="userSpaceOnUse" x1="120" y1="250" x2="1160" y2="250">
+      <stop offset="0" stop-color="#2563EB"/><stop offset=".6" stop-color="#0EA5E9"/><stop offset="1" stop-color="#34D399"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.2" fill="#ffffff" fill-opacity=".07"/>
+    </pattern>
+    <clipPath id="card"><rect width="1280" height="320" rx="18"/></clipPath>
+  </defs>
+  <style>
+    .t { font: 700 54px 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; fill:#fff; letter-spacing:-.5px }
+    .s { font: 400 24px 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; fill:#E2E8F0 }
+    .pill { font: 600 14px 'IBM Plex Mono','SFMono-Regular',Menlo,Consolas,monospace; fill:#38BDF8; letter-spacing:1.5px }
+    .lbl { font: 500 15px 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; fill:#94A3B8 }
+    .flow { stroke-dasharray: 14 10; animation: flow 1.6s linear infinite }
+    .dot { animation: pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
+    .d0{animation-delay:0.00s} .d1{animation-delay:0.45s} .d2{animation-delay:0.90s} .d3{animation-delay:1.35s} .d4{animation-delay:1.80s}
+    @keyframes pulse { 0%,70%,100% { fill:#0F172A; transform: scale(1) } 15% { fill:#2563EB; transform: scale(1.35) } }
+    @keyframes flow { to { stroke-dashoffset: -24 } }
+    @media (prefers-reduced-motion: reduce) { .flow, .dot { animation: none } }
+  </style>
+  <g clip-path="url(#card)">
+    <rect width="1280" height="320" fill="#0F172A"/>
+    <rect width="1280" height="320" fill="url(#grid)"/>
+    <rect width="1280" height="320" fill="url(#glow)"/>
+    <rect width="1280" height="320" fill="url(#glow2)"/>
+    <rect x="72" y="48" width="284" height="32" rx="16" fill="#38BDF8" fill-opacity=".1" stroke="#38BDF8" stroke-opacity=".5"/>
+    <text x="214.0" y="69" text-anchor="middle" class="pill">MACOS SECURITY CLI · v1.0</text>
+    <text x="72" y="140" class="t">kc-keychain</text>
+    <text x="72" y="182" class="s">Zero-plaintext macOS Keychain secret injector for shells, CLI tools, Raycast, and MCP servers.</text>
+    <line x1="120" y1="250" x2="1160" y2="250" stroke="#334155" stroke-width="3"/>
+    <line class="flow" x1="120" y1="250" x2="1160" y2="250" stroke="url(#line)" stroke-width="3"/>
+    <circle class="dot d0" cx="120" cy="250" r="9" fill="#0F172A" stroke="#34D399" stroke-width="3"/><circle class="dot d1" cx="380" cy="250" r="9" fill="#0F172A" stroke="#2563EB" stroke-width="3"/><circle class="dot d2" cx="640" cy="250" r="9" fill="#0F172A" stroke="#2563EB" stroke-width="3"/><circle class="dot d3" cx="900" cy="250" r="9" fill="#0F172A" stroke="#2563EB" stroke-width="3"/><circle class="dot d4" cx="1160" cy="250" r="9" fill="#0F172A" stroke="#34D399" stroke-width="3"/>
+    <text x="120" y="284" text-anchor="middle" class="lbl">Store in Keychain</text><text x="380" y="284" text-anchor="middle" class="lbl">Scope (shell or mcp)</text><text x="640" y="284" text-anchor="middle" class="lbl">Inject in RAM</text><text x="900" y="284" text-anchor="middle" class="lbl">Concealed Copy</text><text x="1160" y="284" text-anchor="middle" class="lbl">TTY-Guarded Reveal</text>
+  </g>
+</svg>
