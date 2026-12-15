@@ -206,7 +206,7 @@ def sync_raycast_dropdowns(target_dir=None, quiet=True):
             content = open(fp).read()
         except Exception:
             continue
-        if "# @kc.dropdown_arg1" not in content:
+        if "# kc-managed-dropdown" not in content:
             continue
         new_lines = []
         changed = False
@@ -217,15 +217,18 @@ def sync_raycast_dropdowns(target_dir=None, quiet=True):
                     "placeholder": "Select secret in Keychain",
                     "data": items,
                 }
-                new_line = f"# @raycast.argument1 {json.dumps(spec, separators=(', ', ': '))}\n"
+                new_line = f"# @raycast.argument1 {json.dumps(spec)}\n"
                 if new_line != line:
                     changed = True
                 new_lines.append(new_line)
             else:
                 new_lines.append(line)
         if changed:
-            with open(fp, "w") as f:
+            tmp_fp = fp + ".tmp"
+            with open(tmp_fp, "w") as f:
                 f.writelines(new_lines)
+            os.chmod(tmp_fp, 0o755)
+            os.replace(tmp_fp, fp)
             updated += 1
     if not quiet:
         print(f"kc: updated dropdown list ({len(items)} variable(s)) in {updated} Raycast script(s) under {d}")

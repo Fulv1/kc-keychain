@@ -7,7 +7,7 @@
 
 # Optional parameters:
 # @raycast.packageName Keychain Secrets
-# @kc.dropdown_arg1
+# kc-managed-dropdown
 # @raycast.argument1 {"type": "dropdown", "placeholder": "Select secret in Keychain", "data": [{"title": "Run kc sync-raycast to populate", "value": ""}]}
 
 # Documentation:

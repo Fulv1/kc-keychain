@@ -65,6 +65,7 @@ class TestKcKeychainIntegration(unittest.TestCase):
         self.env = os.environ.copy()
         self.env["KC_SERVICE"] = "kc-unit-test-ephemeral"
         self.env["KC_CONFIG_DIR"] = self.tmp.name
+        self.env["KC_RAYCAST_DIR"] = os.path.join(self.tmp.name, "raycast-scripts")
 
     def tearDown(self):
         for name in ("TEST_ALPHA", "TEST_BETA", "TEST_MCP"):
@@ -121,7 +122,7 @@ class TestKcKeychainIntegration(unittest.TestCase):
         with open(sample, "w") as f:
             f.write(
                 "#!/bin/bash\n"
-                "# @kc.dropdown_arg1\n"
+                "# kc-managed-dropdown\n"
                 '# @raycast.argument1 {"type": "dropdown", "placeholder": "Select", "data": []}\n'
             )
         self.env["KC_RAYCAST_DIR"] = rc_dir
