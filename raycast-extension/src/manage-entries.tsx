@@ -1,0 +1,390 @@
+import {
+  Action,
+  ActionPanel,
+  Alert,
+  Clipboard,
+  Color,
+  Detail,
+  Icon,
+  List,
+  Toast,
+  confirmAlert,
+  showToast,
+} from "@raycast/api";
+import { useCallback, useEffect, useState } from "react";
+import { EntryForm } from "./EntryForm";
+import {
+  KC_BIN_PATH,
+  SecretItem,
+  buildCliCommand,
+  buildMcpJsonEntry,
+  buildRaycastMcpArgs,
+  deleteSecret,
+  isKcCliInstalled,
+  kcGetRaw,
+  listAllSecrets,
+  toggleSecretScope,
+} from "./keychain";
+
+function SecretDetailView({ item }: { item: SecretItem }) {
+  const [revealed, setRevealed] = useState<string | null>(null);
+
+  const jwtBlock = item.jwt.isJwt
+    ? [
+        "### Decoded JWT Metadata (Non-Secret Claims)",
+        `- **Status**: \`${item.jwt.status || "valid"}\``,
+        item.jwt.expDate ? `- **Expires**: \`${item.jwt.expDate}\` (${item.jwt.daysLeft}d)` : "",
+        item.jwt.iatDate ? `- **Issued**: \`${item.jwt.iatDate}\`` : "",
+        item.jwt.issuer ? `- **Issuer**: \`${item.jwt.issuer}\`` : "",
+        item.jwt.subject ? `- **Subject**: \`${item.jwt.subject}\`` : "",
+        "",
+      ]
+        .filter(Boolean)
+        .join("\n")
+    : "";
+
+  const valueSection = revealed
+    ? `### Secret Value (Revealed in Memory)\n\`\`\`text\n${revealed}\n\`\`\`\n`
+    : `### Secret Value\n*Hidden by default. Press \`Cmd+R\` to reveal temporarily or \`Enter\` to copy concealed.*\n`;
+
+  const md = [
+    `# \`${item.name}\``,
+    `- **Keychain Service**: \`${item.service}\` · **Scope**: \`${item.scope}\` · **Length**: \`${item.length} chars\` · **SHA-256[:8]**: \`#${item.sha8}\``,
+    "",
+    valueSection,
+    jwtBlock,
+    item.readOnlyExternal
+      ? ""
+      : [
+          "### Zero-Plaintext Usage Snippets",
+          "**1. Raycast AI MCP UI (`Settings -> AI -> MCP`)**",
+          `- **Command**: \`${KC_BIN_PATH}\``,
+          `- **Arguments**: \`${buildRaycastMcpArgs(item.name)}\``,
+          "",
+          "**2. MCP JSON (`claude_desktop_config.json` / `mcp_config.json`)**",
+          "```json",
+          buildMcpJsonEntry(item.name),
+          "```",
+          "",
+          "**3. Terminal / Scripts (`zsh`, `bash`, `fish`)**",
+          "```bash",
+          buildCliCommand(item.name),
+          "```",
+        ].join("\n"),
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return (
+    <Detail
+      navigationTitle={item.name}
+      markdown={md}
+      actions={
+        <ActionPanel>
+          <Action
+            title="Copy Secret Value (Concealed)"
+            icon={Icon.Key}
+            onAction={async () => {
+              const v = kcGetRaw(item.service, item.name);
+              if (!v) return;
+              await Clipboard.copy(v, { concealed: true });
+              await showToast({
+                style: Toast.Style.Success,
+                title: `Copied ${item.name} (concealed)`,
+                message: "Hidden from Raycast Clipboard History",
+              });
+            }}
+          />
+          <Action
+            title={revealed ? "Hide Secret Value" : "Reveal Secret Value"}
+            icon={revealed ? Icon.EyeDisabled : Icon.Eye}
+            shortcut={{ modifiers: ["cmd"], key: "r" }}
+            onAction={() => {
+              if (revealed) {
+                setRevealed(null);
+              } else {
+                setRevealed(kcGetRaw(item.service, item.name));
+              }
+            }}
+          />
+          {!item.readOnlyExternal && (
+            <>
+              <Action.CopyToClipboard
+                title="Copy Raycast MCP Arguments"
+                content={buildRaycastMcpArgs(item.name)}
+                shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
+              />
+              <Action.CopyToClipboard
+                title="Copy MCP JSON Block"
+                content={buildMcpJsonEntry(item.name)}
+                shortcut={{ modifiers: ["cmd", "shift"], key: "j" }}
+              />
+            </>
+          )}
+        </ActionPanel>
+      }
+    />
+  );
+}
+
+export default function ManageSecretsCommand() {
+  const [items, setItems] = useState<SecretItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [filter, setFilter] = useState<string>("all");
+  const cliInstalled = isKcCliInstalled();
+
+  const reload = useCallback(() => {
+    setIsLoading(true);
+    try {
+      setItems(listAllSecrets());
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  const filtered = items.filter((it) => {
+    if (filter === "all") return true;
+    return it.scope === filter;
+  });
+
+  const shellItems = filtered.filter((i) => i.scope === "shell+gui");
+  const mcpItems = filtered.filter((i) => i.scope === "mcp-only");
+  const extItems = filtered.filter((i) => i.scope === "external");
+
+  function renderAccessories(item: SecretItem): List.Item.Accessory[] {
+    const acc: List.Item.Accessory[] = [];
+    if (!item.present) {
+      acc.push({ tag: { value: "MISSING", color: Color.Red } });
+      return acc;
+    }
+    if (item.jwt.isJwt) {
+      if (item.jwt.status === "expired") {
+        acc.push({ tag: { value: `EXPIRED ${item.jwt.expDate || ""}`.trim(), color: Color.Red } });
+      } else if (item.jwt.status === "expiring_soon") {
+        acc.push({ tag: { value: `exp ${item.jwt.daysLeft}d`, color: Color.Orange } });
+      } else if (item.jwt.expDate) {
+        acc.push({ tag: { value: `exp ${item.jwt.expDate}`, color: Color.Green } });
+      } else {
+        acc.push({ tag: { value: "JWT", color: Color.Green } });
+      }
+    }
+    if (item.scope === "shell+gui") {
+      acc.push({ tag: { value: "shell+gui", color: Color.Blue } });
+    } else if (item.scope === "mcp-only") {
+      acc.push({ tag: { value: "mcp-only", color: Color.Purple } });
+    } else {
+      acc.push({ tag: { value: item.label, color: Color.SecondaryText } });
+    }
+    acc.push({ text: `${item.length}c · #${item.sha8}` });
+    return acc;
+  }
+
+  function renderIcon(item: SecretItem) {
+    if (!item.present || item.jwt.status === "expired") {
+      return { source: Icon.ExclamationMark, tintColor: Color.Red };
+    }
+    if (item.scope === "mcp-only") {
+      return { source: Icon.Lock, tintColor: Color.Purple };
+    }
+    if (item.scope === "external") {
+      return { source: Icon.Shield, tintColor: Color.SecondaryText };
+    }
+    return { source: Icon.Key, tintColor: Color.Blue };
+  }
+
+  function renderItem(item: SecretItem) {
+    return (
+      <List.Item
+        key={item.id}
+        title={item.name}
+        icon={renderIcon(item)}
+        accessories={renderAccessories(item)}
+        actions={
+          <ActionPanel>
+            <ActionPanel.Section title="Secret Actions">
+              <Action
+                title="Copy Secret Value (Concealed)"
+                icon={Icon.Clipboard}
+                onAction={async () => {
+                  const val = kcGetRaw(item.service, item.name);
+                  if (!val) {
+                    await showToast({ style: Toast.Style.Failure, title: `${item.name} not found in Keychain` });
+                    return;
+                  }
+                  await Clipboard.copy(val, { concealed: true });
+                  await showToast({
+                    style: Toast.Style.Success,
+                    title: `Copied ${item.name} (concealed)`,
+                    message: `${val.length}c · Hidden from Clipboard History`,
+                  });
+                }}
+              />
+              <Action.Push
+                title="Inspect Metadata & MCP Snippets"
+                icon={Icon.Eye}
+                shortcut={{ modifiers: ["cmd"], key: "i" }}
+                target={<SecretDetailView item={item} />}
+              />
+              {!item.readOnlyExternal && (
+                <Action.Push
+                  title="Rotate Secret Value"
+                  icon={Icon.RotateClockwise}
+                  shortcut={{ modifiers: ["cmd"], key: "e" }}
+                  target={
+                    <EntryForm
+                      initialName={item.name}
+                      initialScope={item.scope === "mcp-only" ? "mcp-only" : "shell+gui"}
+                      lockName={true}
+                      onSaved={reload}
+                    />
+                  }
+                />
+              )}
+            </ActionPanel.Section>
+
+            {!item.readOnlyExternal && (
+              <ActionPanel.Section title="Zero-Plaintext Snippets">
+                <Action.CopyToClipboard
+                  title="Copy Raycast MCP Arguments"
+                  icon={Icon.Code}
+                  content={buildRaycastMcpArgs(item.name)}
+                  shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
+                />
+                <Action.CopyToClipboard
+                  title="Copy MCP JSON Entry (Claude / Devin / Cursor)"
+                  icon={Icon.CodeBlock}
+                  content={buildMcpJsonEntry(item.name)}
+                  shortcut={{ modifiers: ["cmd", "shift"], key: "j" }}
+                />
+                <Action.CopyToClipboard
+                  title="Copy CLI Wrapper Command (kc exec)"
+                  icon={Icon.Terminal}
+                  content={buildCliCommand(item.name)}
+                  shortcut={{ modifiers: ["cmd", "shift"], key: "k" }}
+                />
+                <Action.CopyToClipboard
+                  title="Copy Variable Name Only"
+                  icon={Icon.Tag}
+                  content={item.name}
+                  shortcut={{ modifiers: ["cmd", "opt"], key: "c" }}
+                />
+              </ActionPanel.Section>
+            )}
+
+            <ActionPanel.Section title="Manage">
+              {!item.readOnlyExternal && (
+                <Action
+                  title={item.scope === "shell+gui" ? "Move to MCP-Only Scope" : "Move to Shell + GUI Scope"}
+                  icon={Icon.Switch}
+                  shortcut={{ modifiers: ["cmd"], key: "t" }}
+                  onAction={async () => {
+                    try {
+                      const next = toggleSecretScope(
+                        item.name,
+                        item.scope === "mcp-only" ? "mcp-only" : "shell+gui",
+                      );
+                      await showToast({
+                        style: Toast.Style.Success,
+                        title: `${item.name} moved to ${next}`,
+                      });
+                      reload();
+                    } catch (err) {
+                      await showToast({
+                        style: Toast.Style.Failure,
+                        title: "Scope change failed",
+                        message: err instanceof Error ? err.message : String(err),
+                      });
+                    }
+                  }}
+                />
+              )}
+              <Action.Push
+                title="Add New Secret"
+                icon={Icon.Plus}
+                shortcut={{ modifiers: ["cmd"], key: "n" }}
+                target={<EntryForm onSaved={reload} />}
+              />
+              <Action
+                title="Refresh Secrets"
+                icon={Icon.ArrowClockwise}
+                shortcut={{ modifiers: ["cmd", "shift"], key: "r" }}
+                onAction={reload}
+              />
+              {!item.readOnlyExternal && (
+                <Action
+                  title="Delete Secret from Keychain"
+                  icon={Icon.Trash}
+                  style={Action.Style.Destructive}
+                  shortcut={{ modifiers: ["ctrl"], key: "x" }}
+                  onAction={async () => {
+                    const ok = await confirmAlert({
+                      title: `Delete ${item.name} from Keychain?`,
+                      message: "This removes the secret from macOS Keychain, launchctl, and kc registries.",
+                      primaryAction: { title: "Delete Secret", style: Alert.ActionStyle.Destructive },
+                    });
+                    if (!ok) return;
+                    deleteSecret(item.name);
+                    await showToast({ style: Toast.Style.Success, title: `Deleted ${item.name}` });
+                    reload();
+                  }}
+                />
+              )}
+            </ActionPanel.Section>
+          </ActionPanel>
+        }
+      />
+    );
+  }
+
+  return (
+    <List
+      isLoading={isLoading}
+      searchBarPlaceholder="Search Keychain secrets by variable name..."
+      searchBarAccessory={
+        <List.Dropdown tooltip="Filter by Scope" value={filter} onChange={setFilter}>
+          <List.Dropdown.Item title="All Keychain Secrets" value="all" icon={Icon.Key} />
+          <List.Dropdown.Item title="Shell + GUI (Auto-Export)" value="shell+gui" icon={Icon.Terminal} />
+          <List.Dropdown.Item title="MCP Only (kc exec)" value="mcp-only" icon={Icon.Lock} />
+          <List.Dropdown.Item title="External Keychain Items" value="external" icon={Icon.Shield} />
+        </List.Dropdown>
+      }
+      actions={
+        <ActionPanel>
+          <Action.Push title="Add New Secret" icon={Icon.Plus} target={<EntryForm onSaved={reload} />} />
+        </ActionPanel>
+      }
+    >
+      {!cliInstalled && (
+        <List.Section title="CLI Companion Notice">
+          <List.Item
+            title="kc CLI not found at ~/.local/bin/kc"
+            subtitle="Run ./install.sh from the kc-keychain repository to enable kc exec in MCP & shells"
+            icon={{ source: Icon.Warning, tintColor: Color.Orange }}
+          />
+        </List.Section>
+      )}
+
+      {shellItems.length > 0 && (
+        <List.Section title="Shell + GUI Auto-Export" subtitle={`${shellItems.length} secret(s)`}>
+          {shellItems.map(renderItem)}
+        </List.Section>
+      )}
+
+      {mcpItems.length > 0 && (
+        <List.Section title="MCP / On-Demand Only (kc exec)" subtitle={`${mcpItems.length} secret(s)`}>
+          {mcpItems.map(renderItem)}
+        </List.Section>
+      )}
+
+      {extItems.length > 0 && (
+        <List.Section title="External Keychain Items (Read-Only)" subtitle={`${extItems.length} item(s)`}>
+          {extItems.map(renderItem)}
+        </List.Section>
+      )}
+    </List>
+  );
+}

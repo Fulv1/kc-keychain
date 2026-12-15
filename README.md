@@ -4,7 +4,7 @@
 
 <br>
 
-<a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 1.0.0"></a>
+<a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 1.1.0"></a>
 <a href="#quick-start"><img src="docs/assets/badges/status.svg" alt="status: stable"></a>
 <a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 7/7 passing"></a>
 <a href="LICENSE"><img src="docs/assets/badges/license.svg" alt="license: MIT"></a>
@@ -138,15 +138,21 @@ In Raycast **Settings -> AI -> MCP**, edit any stdio server:
 - **Arguments**: `["exec", "BRAVE_API_KEY", "--", "/opt/homebrew/bin/npx", "-y", "@modelcontextprotocol/server-brave-search"]`
 - **Environment**: delete the secret variable row; keep only non-secret URLs or flags.
 
-### Raycast Script Commands
+### Native Raycast Extension (`raycast-extension/`)
 
-Copy `raycast/*.sh` into your Raycast Script Directory (for example `~/.Raycast/Scripts-Dir/`) and run `kc sync-raycast` once. Every subsequent `kc set`, `rename`, or `delete` automatically refreshes the searchable variable dropdowns (variable names only, never values) across six commands under **Keychain Secrets**:
-- **Secret: Set / Rotate in Keychain** (create a new secret or update by name, scope selector)
-- **Secret: Rotate Existing in Keychain** (searchable dropdown of existing secrets + masked value)
-- **Secret: Copy Value (Concealed)** (searchable dropdown, invisible to Raycast Clipboard History, 45s auto-wipe)
-- **Secret: Copy MCP / CLI Wrapper** (searchable dropdown, copies ready-to-paste JSON snippet)
-- **Secret: Cockpit & Audit (Keychain)** (lengths and `sha256[:8]` prefixes)
-- **Secret: Delete from Keychain** (searchable dropdown)
+A full TypeScript/React Raycast extension (`@raycast/api`) lives in `raycast-extension/` and is ready for both local installation and Raycast Store submission:
+- **Manage Keychain Secrets**: real-time searchable `<List>` with scope filter (`shell+gui`, `mcp-only`, external), decoded JWT expiration badges (`exp YYYY-MM-DD`, expiring-soon warnings), blind `sha256[:8]` verification prefixes, one-key concealed copy (`Clipboard.copy` with `{ concealed: true }`), modal rotation `<Form>` (`Cmd+E`), scope toggle (`Cmd+T`), and one-keystroke MCP JSON / Raycast MCP argument copy.
+- **Add or Rotate Keychain Secret**: dedicated `<Form>` command that preserves input state across window switches.
+
+```bash
+cd raycast-extension
+npm install && npm run build
+# Then run "Import Extension" in Raycast and select raycast-extension/
+```
+
+### Lightweight Raycast Script Commands (`raycast/`)
+
+If you prefer standalone bash Script Commands without Node.js, copy `raycast/*.sh` into your Raycast Script Directory (for example `~/.Raycast/Scripts-Dir/`) and run `kc sync-raycast` once. Every subsequent `kc set`, `rename`, or `delete` automatically refreshes the searchable variable dropdowns (variable names only, never values).
 
 ## Safeguards
 

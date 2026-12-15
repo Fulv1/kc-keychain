@@ -7,3 +7,7 @@ __pycache__/
 !*example*
 *.local.json
 *.bak*
+
+node_modules/
+dist/
+raycast-env.d.ts

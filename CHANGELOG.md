@@ -5,7 +5,14 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Planned
-- Homebrew tap formula for single-command installation.
+- Homebrew tap formula for single-command CLI installation.
+- Raycast Store pull request (`raycast/extensions`).
+
+## [1.1.0] - 2026-12-15
+
+### Added
+- Native TypeScript/React Raycast extension (`raycast-extension/`) with two commands (`Manage Keychain Secrets` and `Add or Rotate Keychain Secret`), automatic JWT expiration decoding, concealed clipboard copy (`{ concealed: true }`), scope toggling, and MCP snippet copy actions.
+- `kc sync-raycast` subcommand for keeping bash Script Command dropdown headers synchronized with variable names.
 
 ## [1.0.0] - 2026-12-15
 
@@ -17,5 +24,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - `kc reveal` guarded against non-TTY pipes and AI coding agent sessions (`CLAUDECODE`, `CODEX_*`, `CURSOR_AGENT`, `DEVIN_*`).
 - Bundled Raycast Script Commands (`raycast/`) and `unittest` suite (`tests/test_kc.py`).
 
-[Unreleased]: ../../compare/v1.0.0...HEAD
+[Unreleased]: ../../compare/v1.1.0...HEAD
+[1.1.0]: ../../releases/tag/v1.1.0
 [1.0.0]: ../../releases/tag/v1.0.0
