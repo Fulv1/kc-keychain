@@ -47,10 +47,22 @@ function SecretDetailView({ item }: { item: SecretItem }) {
     ? `### Secret Value (Revealed in Memory)\n\`\`\`text\n${revealed}\n\`\`\`\n`
     : `### Secret Value\n*Hidden by default. Press \`Cmd+R\` to reveal temporarily or \`Enter\` to copy concealed.*\n`;
 
+  const auditBlock = [
+    "### Audit Trail",
+    `- **Last Modified (UTC)**: \`${item.updatedAt || "unknown"}\``,
+    `- **Modified By**: \`${item.updatedBy || "unknown"}\``,
+    item.createdAt ? `- **Created in Keychain (UTC)**: \`${item.createdAt}\`` : "",
+    item.lastAction ? `- **Last Action**: \`${item.lastAction}\`` : "",
+    "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
   const md = [
     `# \`${item.name}\``,
     `- **Keychain Service**: \`${item.service}\` · **Scope**: \`${item.scope}\` · **Length**: \`${item.length} chars\` · **SHA-256[:8]**: \`#${item.sha8}\``,
     "",
+    auditBlock,
     valueSection,
     jwtBlock,
     item.readOnlyExternal
@@ -201,6 +213,7 @@ export default function ManageSecretsCommand() {
       <List.Item
         key={item.id}
         title={item.name}
+        subtitle={item.updatedAt ? `${item.updatedAt} · ${item.updatedBy || ""}` : undefined}
         icon={renderIcon(item)}
         accessories={renderAccessories(item)}
         actions={

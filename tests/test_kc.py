@@ -135,6 +135,15 @@ class TestKcKeychainIntegration(unittest.TestCase):
         self.assertNotIn(dummy_val, updated)
         self.run_kc("delete", "TEST_MCP")
 
+    def test_audit_metadata_tracks_timestamp_and_actor(self):
+        self.env["KC_ACTOR"] = "alice-secops"
+        r = self.run_kc("set-stdin", "TEST_ALPHA", "--mcp-only", input_text="example-val-99")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        st = self.run_kc("status")
+        self.assertEqual(st.returncode, 0)
+        self.assertIn("alice-secops (kc-stdin)", st.stdout)
+        self.run_kc("delete", "TEST_ALPHA")
+
 
 if __name__ == "__main__":
     unittest.main()

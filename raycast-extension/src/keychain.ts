@@ -26,7 +26,17 @@ export interface SecretItem {
   length: number;
   sha8: string;
   jwt: JwtInfo;
+  updatedAt?: string;
+  updatedBy?: string;
+  createdAt?: string;
+  lastAction?: string;
   readOnlyExternal: boolean;
+}
+
+interface AuditEntry {
+  updated_at?: string;
+  updated_by?: string;
+  action?: string;
 }
 
 interface LocalIntegrations {
@@ -43,6 +53,7 @@ export const HOME = os.homedir();
 export const CFG_DIR = process.env.KC_CONFIG_DIR || path.join(HOME, ".config", "mac-env");
 export const SHELL_LIST = path.join(CFG_DIR, "shell-exports.txt");
 export const MCP_LIST = path.join(CFG_DIR, "mcp-only.txt");
+export const AUDIT_FILE = path.join(CFG_DIR, "audit-meta.json");
 export const INTEGRATIONS_FILE = path.join(CFG_DIR, "local-integrations.json");
 export const KC_BIN_PATH = path.join(HOME, ".local", "bin", "kc");
 export const VALID_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -137,6 +148,53 @@ export function kcDeleteRaw(service: string, account: string): boolean {
   return r.status === 0;
 }
 
+function kcGetDates(service: string, account: string): { cdat?: string; mdat?: string } {
+  const r = spawnSync("/usr/bin/security", ["find-generic-password", "-s", service, "-a", account], {
+    encoding: "utf8",
+  });
+  if (r.status !== 0 || typeof r.stdout !== "string") return {};
+  const parseTag = (tag: string): string | undefined => {
+    const m = r.stdout.match(new RegExp(`"${tag}"<timedate>=.*?"(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})\\d{2}Z`));
+    return m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}` : undefined;
+  };
+  return { cdat: parseTag("cdat"), mdat: parseTag("mdat") };
+}
+
+function loadAuditMap(): Record<string, AuditEntry> {
+  if (!fs.existsSync(AUDIT_FILE)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(AUDIT_FILE, "utf8")) as Record<string, AuditEntry>;
+  } catch {
+    return {};
+  }
+}
+
+function saveAuditEntry(name: string, action: string): void {
+  ensureConfigDir();
+  const data = loadAuditMap();
+  const username = process.env.KC_ACTOR || os.userInfo().username;
+  const nowUtc = new Date().toISOString().slice(0, 16).replace("T", " ");
+  data[name] = {
+    updated_at: nowUtc,
+    updated_by: `${username} (raycast)`,
+    action,
+  };
+  const tmp = `${AUDIT_FILE}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
+  fs.renameSync(tmp, AUDIT_FILE);
+}
+
+function removeAuditEntry(name: string): void {
+  if (!fs.existsSync(AUDIT_FILE)) return;
+  const data = loadAuditMap();
+  if (name in data) {
+    delete data[name];
+    const tmp = `${AUDIT_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
+    fs.renameSync(tmp, AUDIT_FILE);
+  }
+}
+
 export function computeSha8(value: string): string {
   return crypto.createHash("sha256").update(value, "utf8").digest("hex").slice(0, 8);
 }
@@ -179,10 +237,24 @@ export function listAllSecrets(): SecretItem[] {
   ensureConfigDir();
   const shellNames = readNameList(SHELL_LIST);
   const mcpNames = readNameList(MCP_LIST).filter((n) => !shellNames.includes(n));
+  const auditMap = loadAuditMap();
+  const fallbackUser = os.userInfo().username;
   const items: SecretItem[] = [];
+
+  const buildMeta = (service: string, name: string) => {
+    const rec = service === SERVICE ? auditMap[name] : undefined;
+    const dates = kcGetDates(service, name);
+    return {
+      createdAt: dates.cdat,
+      updatedAt: rec?.updated_at || dates.mdat,
+      updatedBy: rec?.updated_by || (dates.mdat ? fallbackUser : undefined),
+      lastAction: rec?.action,
+    };
+  };
 
   for (const name of [...shellNames].sort()) {
     const val = kcGetRaw(SERVICE, name);
+    const meta = val !== null ? buildMeta(SERVICE, name) : {};
     items.push({
       id: `mac-env:${name}`,
       name,
@@ -193,12 +265,14 @@ export function listAllSecrets(): SecretItem[] {
       length: val ? val.length : 0,
       sha8: val ? computeSha8(val) : "-",
       jwt: val ? inspectJwt(val) : { isJwt: false },
+      ...meta,
       readOnlyExternal: false,
     });
   }
 
   for (const name of [...mcpNames].sort()) {
     const val = kcGetRaw(SERVICE, name);
+    const meta = val !== null ? buildMeta(SERVICE, name) : {};
     items.push({
       id: `mac-env:${name}`,
       name,
@@ -209,6 +283,7 @@ export function listAllSecrets(): SecretItem[] {
       length: val ? val.length : 0,
       sha8: val ? computeSha8(val) : "-",
       jwt: val ? inspectJwt(val) : { isJwt: false },
+      ...meta,
       readOnlyExternal: false,
     });
   }
@@ -219,6 +294,7 @@ export function listAllSecrets(): SecretItem[] {
     for (const acct of view.accounts || []) {
       const val = kcGetRaw(view.service, acct);
       if (val !== null) {
+        const meta = buildMeta(view.service, acct);
         items.push({
           id: `${view.service}:${acct}`,
           name: acct,
@@ -229,6 +305,7 @@ export function listAllSecrets(): SecretItem[] {
           length: val.length,
           sha8: computeSha8(val),
           jwt: inspectJwt(val),
+          ...meta,
           readOnlyExternal: true,
         });
       }
@@ -248,7 +325,9 @@ export function saveSecret(name: string, value: string, scope: "shell+gui" | "mc
     throw new Error("Secret value cannot be empty.");
   }
 
+  const existed = kcGetRaw(SERVICE, cleanName) !== null;
   kcSetRaw(SERVICE, cleanName, value);
+  saveAuditEntry(cleanName, existed ? "rotated" : "created");
 
   if (scope === "mcp-only") {
     removeNameFromList(SHELL_LIST, cleanName);
@@ -292,6 +371,7 @@ export function toggleSecretScope(name: string, currentScope: "shell+gui" | "mcp
     addNameToList(SHELL_LIST, name);
     spawnSync("/bin/launchctl", ["setenv", name, val]);
   }
+  saveAuditEntry(name, `scope -> ${nextScope}`);
   if (fs.existsSync(KC_BIN_PATH)) {
     spawnSync(KC_BIN_PATH, ["sync-raycast"]);
   }
@@ -302,6 +382,7 @@ export function deleteSecret(name: string): void {
   kcDeleteRaw(SERVICE, name);
   removeNameFromList(SHELL_LIST, name);
   removeNameFromList(MCP_LIST, name);
+  removeAuditEntry(name);
   spawnSync("/bin/launchctl", ["unsetenv", name]);
   if (fs.existsSync(KC_BIN_PATH)) {
     spawnSync(KC_BIN_PATH, ["sync-raycast"]);

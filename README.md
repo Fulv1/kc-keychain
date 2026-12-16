@@ -4,9 +4,9 @@
 
 <br>
 
-<a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 1.1.0"></a>
+<a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 1.2.0"></a>
 <a href="#quick-start"><img src="docs/assets/badges/status.svg" alt="status: stable"></a>
-<a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 7/7 passing"></a>
+<a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 8/8 passing"></a>
 <a href="LICENSE"><img src="docs/assets/badges/license.svg" alt="license: MIT"></a>
 
 ### Keep API keys out of `.zshrc`, `.env`, MCP JSON files, and clipboard history on macOS.

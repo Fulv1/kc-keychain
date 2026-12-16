@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Homebrew tap formula for single-command CLI installation.
 - Raycast Store pull request (`raycast/extensions`).
 
+## [1.2.0] - 2026-12-16
+
+### Added
+- Audit metadata tracking (`updated_at`, `updated_by` user and source `kc-cli` / `kc-stdin` / `raycast`, and `action`) in both the `kc` CLI (`UPDATED (UTC)` and `BY` columns) and the native Raycast extension (row subtitle and `Audit Trail` detail section), falling back automatically to macOS Keychain native `mdat`/`cdat` timestamps for pre-existing items.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added
@@ -24,6 +29,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `kc reveal` guarded against non-TTY pipes and AI coding agent sessions (`CLAUDECODE`, `CODEX_*`, `CURSOR_AGENT`, `DEVIN_*`).
 - Bundled Raycast Script Commands (`raycast/`) and `unittest` suite (`tests/test_kc.py`).
 
-[Unreleased]: ../../compare/v1.1.0...HEAD
+[Unreleased]: ../../compare/v1.2.0...HEAD
+[1.2.0]: ../../releases/tag/v1.2.0
 [1.1.0]: ../../releases/tag/v1.1.0
 [1.0.0]: ../../releases/tag/v1.0.0

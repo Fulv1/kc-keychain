@@ -24,6 +24,7 @@ Scopes:
   shell+gui  Auto-exported in interactive shells (zsh, bash, fish) and launchctl.
   mcp-only   Never exported to interactive shells; injected only on demand via `kc exec`.
 """
+import datetime
 import getpass
 import hashlib
 import json
@@ -32,13 +33,14 @@ import re
 import subprocess
 import sys
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 SERVICE = os.environ.get("KC_SERVICE", "mac-env")
 HOME = os.path.expanduser("~")
 CFG_DIR = os.environ.get("KC_CONFIG_DIR", os.path.join(HOME, ".config", "mac-env"))
 SHELL_LIST = os.path.join(CFG_DIR, "shell-exports.txt")
 MCP_LIST = os.path.join(CFG_DIR, "mcp-only.txt")
+AUDIT_FILE = os.path.join(CFG_DIR, "audit-meta.json")
 INTEGRATIONS_FILE = os.path.join(CFG_DIR, "local-integrations.json")
 DEFAULT_RAYCAST_DIR = os.environ.get("KC_RAYCAST_DIR", os.path.join(HOME, ".Raycast", "Scripts-Dir"))
 VALID_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -149,6 +151,72 @@ def kc_del(service, account):
     return r.returncode == 0
 
 
+def kc_dates(service, account):
+    """Read non-secret cdat/mdat UTC timestamps from macOS Keychain metadata (no -w flag)."""
+    r = subprocess.run(
+        ["/usr/bin/security", "find-generic-password", "-s", service, "-a", account],
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode != 0:
+        return None, None
+
+    def parse_td(tag):
+        m = re.search(rf'"{tag}"<timedate>=.*?"(\d{{4}})(\d{{2}})(\d{{2}})(\d{{2}})(\d{{2}})\d{{2}}Z', r.stdout)
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)} {m.group(4)}:{m.group(5)}" if m else None
+
+    return parse_td("cdat"), parse_td("mdat")
+
+
+def load_audit():
+    if not os.path.exists(AUDIT_FILE):
+        return {}
+    try:
+        with open(AUDIT_FILE) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def save_audit_entry(name, source="kc-cli", action="set"):
+    ensure_cfg()
+    data = load_audit()
+    actor_user = os.environ.get("KC_ACTOR") or getpass.getuser()
+    now_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M")
+    data[name] = {
+        "updated_at": now_utc,
+        "updated_by": f"{actor_user} ({source})",
+        "action": action,
+    }
+    tmp = AUDIT_FILE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=2)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, AUDIT_FILE)
+
+
+def remove_audit_entry(name):
+    if not os.path.exists(AUDIT_FILE):
+        return
+    data = load_audit()
+    if name in data:
+        data.pop(name, None)
+        tmp = AUDIT_FILE + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(data, f, indent=2)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, AUDIT_FILE)
+
+
+def resolve_audit_display(service, account, audit_map):
+    rec = audit_map.get(account, {}) if service == SERVICE else {}
+    _, mdat = kc_dates(service, account)
+    updated_at = rec.get("updated_at") or mdat or "-"
+    default_by = getpass.getuser() if mdat else "-"
+    updated_by = rec.get("updated_by") or default_by
+    return updated_at, updated_by
+
+
 def sha8(val):
     return hashlib.sha256(val.encode("utf-8")).hexdigest()[:8]
 
@@ -239,20 +307,23 @@ def cmd_status():
     ensure_cfg()
     shell_vars = read_names(SHELL_LIST)
     mcp_vars = [n for n in read_names(MCP_LIST) if n not in shell_vars]
+    audit_map = load_audit()
 
     print("=== macOS Keychain Secrets Cockpit (values never displayed) ===\n")
-    print(f"{'VARIABLE':<32} {'SCOPE':<11} {'STATUS':<14} {'SHA256[:8]'}")
-    print("-" * 70)
+    print(f"{'VARIABLE':<28} {'SCOPE':<10} {'STATUS':<12} {'UPDATED (UTC)':<17} {'BY':<24} {'SHA256[:8]'}")
+    print("-" * 105)
     for n in shell_vars:
         v = kc_get(SERVICE, n)
         st = f"set ({len(v)}c)" if v is not None else "MISSING"
         h = sha8(v) if v is not None else "-"
-        print(f"{n:<32} {'shell+gui':<11} {st:<14} {h}")
+        up_at, up_by = resolve_audit_display(SERVICE, n, audit_map) if v is not None else ("-", "-")
+        print(f"{n:<28} {'shell+gui':<10} {st:<12} {up_at:<17} {up_by[:23]:<24} {h}")
     for n in mcp_vars:
         v = kc_get(SERVICE, n)
         st = f"set ({len(v)}c)" if v is not None else "MISSING"
         h = sha8(v) if v is not None else "-"
-        print(f"{n:<32} {'mcp-only':<11} {st:<14} {h}")
+        up_at, up_by = resolve_audit_display(SERVICE, n, audit_map) if v is not None else ("-", "-")
+        print(f"{n:<28} {'mcp-only':<10} {st:<12} {up_at:<17} {up_by[:23]:<24} {h}")
 
     integ = load_integrations()
     extras = []
@@ -262,17 +333,18 @@ def cmd_status():
         for acct in view.get("accounts", []):
             v = kc_get(svc, acct)
             if v is not None:
-                extras.append((acct, lbl, len(v), sha8(v)))
+                up_at, up_by = resolve_audit_display(svc, acct, audit_map)
+                extras.append((acct, lbl, len(v), up_at, up_by, sha8(v)))
 
     if extras:
         print("\nExternal Keychain items (local-integrations.json):")
-        for name, lbl, ln, h in extras:
-            print(f"  {name:<30} {lbl:<11} set ({ln}c){'':<4} {h}")
+        for name, lbl, ln, up_at, up_by, h in extras:
+            print(f"  {name:<26} {lbl:<10} {f'set ({ln}c)':<12} {up_at:<17} {up_by[:23]:<24} {h}")
 
     print("\nTip: run 'kc help' for all commands (set, copy, reveal, rename, delete, exec, snippet).")
 
 
-def store_secret(name, val, mcp_only=False):
+def store_secret(name, val, mcp_only=False, source="kc-cli"):
     ensure_cfg()
     if not VALID_NAME.match(name):
         sys.stderr.write(f"kc: invalid variable name '{name}' (use A-Z, 0-9, _)\n")
@@ -280,6 +352,7 @@ def store_secret(name, val, mcp_only=False):
     if not val:
         sys.stderr.write("kc: empty value, aborted.\n")
         sys.exit(1)
+    existed = kc_get(SERVICE, name) is not None
     if not kc_set(SERVICE, name, val):
         sys.exit(1)
 
@@ -295,6 +368,8 @@ def store_secret(name, val, mcp_only=False):
         add_name(SHELL_LIST, name)
         subprocess.run(["/bin/launchctl", "setenv", name, val], capture_output=True)
         scope = "shell+gui"
+
+    save_audit_entry(name, source=source, action="rotated" if existed else "created")
 
     integ = load_integrations()
     synced = []
@@ -482,7 +557,7 @@ def main():
             sys.stderr.write("Usage: kc set <NAME> [--mcp-only]\n")
             sys.exit(2)
         val = getpass.getpass(f"Secret value for {pos[0]} (hidden): ").strip()
-        store_secret(pos[0], val, mcp_only=mcp_only)
+        store_secret(pos[0], val, mcp_only=mcp_only, source="kc-cli")
     elif cmd == "set-stdin":
         mcp_only = "--mcp-only" in args[1:]
         pos = [a for a in args[1:] if not a.startswith("-")]
@@ -490,7 +565,7 @@ def main():
             sys.stderr.write("Usage: kc set-stdin <NAME> [--mcp-only]\n")
             sys.exit(2)
         val = sys.stdin.read().rstrip("\r\n")
-        store_secret(pos[0], val, mcp_only=mcp_only)
+        store_secret(pos[0], val, mcp_only=mcp_only, source="kc-stdin")
     elif cmd in ("copy", "cp"):
         pos = [a for a in args[1:] if not a.startswith("-")]
         if not pos:
@@ -513,10 +588,12 @@ def main():
             sys.exit(1)
         ensure_cfg()
         was_mcp = old_n in read_names(MCP_LIST) and old_n not in read_names(SHELL_LIST)
-        store_secret(new_n, val, mcp_only=was_mcp)
+        store_secret(new_n, val, mcp_only=was_mcp, source="kc-cli")
+        save_audit_entry(new_n, source="kc-cli", action=f"renamed from {old_n}")
         kc_del(SERVICE, old_n)
         remove_name(SHELL_LIST, old_n)
         remove_name(MCP_LIST, old_n)
+        remove_audit_entry(old_n)
         subprocess.run(["/bin/launchctl", "unsetenv", old_n], capture_output=True)
         sync_raycast_dropdowns(quiet=True)
         print(f"Renamed {old_n} -> {new_n}")
@@ -528,6 +605,7 @@ def main():
         ok = kc_del(SERVICE, name)
         remove_name(SHELL_LIST, name)
         remove_name(MCP_LIST, name)
+        remove_audit_entry(name)
         subprocess.run(["/bin/launchctl", "unsetenv", name], capture_output=True)
         sync_raycast_dropdowns(quiet=True)
         print(f"{name}: {'deleted from Keychain' if ok else 'removed from registry (was not in Keychain)'}")
