@@ -15,6 +15,8 @@ Commands:
   kc exec <VAR|DST=SRC>... -- <cmd>...  Run <cmd> with Keychain secrets injected in RAM only
   kc env [sh|fish]                      Emit shell exports for ~/.zshrc, ~/.bashrc, or fish
   kc sync-gui                           Sync shell+gui secrets into launchctl environment
+  kc sync [NAME...]                     Re-copy secrets to the extra Keychain items declared in
+                                        sync_on_set (local-integrations.json); creates missing ones
   kc sync-raycast [dir]                 Refresh Raycast dropdown lists with current variable names
   kc snippet <NAME> [--copy]            Show (or copy) zero-plaintext MCP / CLI / Python templates
   kc version                            Print kc version
@@ -33,7 +35,7 @@ import re
 import subprocess
 import sys
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 SERVICE = os.environ.get("KC_SERVICE", "mac-env")
 HOME = os.path.expanduser("~")
@@ -341,6 +343,24 @@ def cmd_status():
         for name, lbl, ln, up_at, up_by, h in extras:
             print(f"  {name:<26} {lbl:<10} {f'set ({ln}c)':<12} {up_at:<17} {up_by[:23]:<24} {h}")
 
+    pending, stale = [], []
+    for sname, targets in integ.get("sync_on_set", {}).items():
+        for t in targets:
+            if kc_get(t.get("service", ""), t.get("account", "")) is None:
+                pending.append(f"{sname} -> {t.get('service')}/{t.get('account')}")
+    for view in integ.get("extra_keychain_views", []):
+        for acct in view.get("accounts", []):
+            if kc_get(view.get("service", ""), acct) is None:
+                stale.append(f"{view.get('service')}/{acct}")
+    if pending:
+        print("\nPending sync targets (item absent, 'kc sync' creates them):")
+        for p in pending:
+            print(f"  {p}")
+    if stale:
+        print("\nStale entries in extra_keychain_views (item absent, remove from local-integrations.json):")
+        for s in stale:
+            print(f"  {s}")
+
     print("\nTip: run 'kc help' for all commands (set, copy, reveal, rename, delete, exec, snippet).")
 
 
@@ -375,13 +395,60 @@ def store_secret(name, val, mcp_only=False, source="kc-cli"):
     synced = []
     for target in integ.get("sync_on_set", {}).get(name, []):
         tsvc, tacct = target.get("service"), target.get("account")
-        if tsvc and tacct and kc_get(tsvc, tacct) is not None:
+        if tsvc and tacct and (target.get("create") or kc_get(tsvc, tacct) is not None):
             if kc_set(tsvc, tacct, val):
                 synced.append(f"{tsvc}/{tacct}")
 
     extra = f" (+ synced {', '.join(synced)})" if synced else ""
     sync_raycast_dropdowns(quiet=True)
     print(f"OK {name} stored in Keychain [{scope}] ({len(val)} chars, sha256[:8]={sha8(val)}){extra}")
+
+
+def cmd_sync(names):
+    """Re-copy secrets to the extra Keychain items declared in sync_on_set (creates missing ones).
+
+    Explicit command, so it creates targets that do not exist yet. Values stay in RAM; only the
+    sha256[:8] prefix is printed.
+    """
+    ensure_cfg()
+    plan = load_integrations().get("sync_on_set", {})
+    if names:
+        plan = {n: plan.get(n, []) for n in names}
+    if not plan:
+        print("kc sync: nothing declared in sync_on_set (local-integrations.json).")
+        return
+    created = updated = same = failed = 0
+    for name, targets in plan.items():
+        val = kc_get(SERVICE, name)
+        if val is None:
+            print(f"  {name}: not in Keychain (service '{SERVICE}'), skipped")
+            failed += 1
+            continue
+        if not targets:
+            print(f"  {name}: no target declared")
+            continue
+        for t in targets:
+            tsvc, tacct = t.get("service"), t.get("account")
+            if not (tsvc and tacct):
+                continue
+            cur = kc_get(tsvc, tacct)
+            if cur == val:
+                same += 1
+                print(f"  {name} -> {tsvc}/{tacct}: unchanged (sha256[:8]={sha8(val)})")
+            elif kc_set(tsvc, tacct, val):
+                if cur is None:
+                    created += 1
+                    word = "created"
+                else:
+                    updated += 1
+                    word = "updated"
+                print(f"  {name} -> {tsvc}/{tacct}: {word} (sha256[:8]={sha8(val)})")
+            else:
+                failed += 1
+                print(f"  {name} -> {tsvc}/{tacct}: FAILED")
+    print(f"kc sync: {created} created, {updated} updated, {same} unchanged, {failed} failed")
+    if failed:
+        sys.exit(1)
 
 
 def cmd_copy(name, auto_clear=True):
@@ -613,6 +680,8 @@ def main():
         cmd_env(args[1] if len(args) > 1 else "sh")
     elif cmd == "sync-gui":
         cmd_sync_gui()
+    elif cmd == "sync":
+        cmd_sync(args[1:])
     elif cmd == "sync-raycast":
         sync_raycast_dropdowns(args[1] if len(args) > 1 else None, quiet=False)
     elif cmd == "exec":

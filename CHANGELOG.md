@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - Homebrew tap formula for single-command CLI installation.
 - Raycast Store pull request (`raycast/extensions`).
 
+## [1.3.0] - 2026-12-17
+
+### Added
+- `kc sync [NAME...]`: explicitly re-copy secrets to the extra Keychain items declared in `sync_on_set` (`local-integrations.json`), creating missing targets. Prints only the `sha256[:8]` prefix.
+- `sync_on_set` targets accept `"create": true` so `kc set` also creates a missing target item.
+- `kc status` lists pending sync targets and stale `extra_keychain_views` entries.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added
@@ -29,7 +36,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `kc reveal` guarded against non-TTY pipes and AI coding agent sessions (`CLAUDECODE`, `CODEX_*`, `CURSOR_AGENT`, `DEVIN_*`).
 - Bundled Raycast Script Commands (`raycast/`) and `unittest` suite (`tests/test_kc.py`).
 
-[Unreleased]: ../../compare/v1.2.0...HEAD
+[Unreleased]: ../../compare/v1.3.0...HEAD
+[1.3.0]: ../../releases/tag/v1.3.0
 [1.2.0]: ../../releases/tag/v1.2.0
 [1.1.0]: ../../releases/tag/v1.1.0
 [1.0.0]: ../../releases/tag/v1.0.0
