@@ -1,5 +1,6 @@
 import importlib.machinery
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -73,6 +74,11 @@ class TestKcKeychainIntegration(unittest.TestCase):
                 ["/usr/bin/security", "delete-generic-password", "-s", "kc-unit-test-ephemeral", "-a", name],
                 capture_output=True,
             )
+        for acct in ("target-a:TEST_ALPHA", "target-b:TEST_ALPHA"):
+            subprocess.run(
+                ["/usr/bin/security", "delete-generic-password", "-s", "kc-unit-test-target", "-a", acct],
+                capture_output=True,
+            )
         self.tmp.cleanup()
 
     def run_kc(self, *args, input_text=None):
@@ -142,6 +148,40 @@ class TestKcKeychainIntegration(unittest.TestCase):
         st = self.run_kc("status")
         self.assertEqual(st.returncode, 0)
         self.assertIn("alice-secops (kc-stdin)", st.stdout)
+        self.run_kc("delete", "TEST_ALPHA")
+
+    def test_sync_and_create_flag_and_pending_status(self):
+        secret = "sync-example-val-130"
+        integ_path = os.path.join(self.tmp.name, "local-integrations.json")
+        with open(integ_path, "w") as f:
+            json.dump(
+                {
+                    "extra_keychain_views": [
+                        {"service": "kc-unit-test-target", "accounts": ["target-a:TEST_ALPHA", "target-b:TEST_ALPHA"]}
+                    ],
+                    "sync_on_set": {
+                        "TEST_ALPHA": [
+                            {"service": "kc-unit-test-target", "account": "target-a:TEST_ALPHA", "create": True},
+                            {"service": "kc-unit-test-target", "account": "target-b:TEST_ALPHA"},
+                        ]
+                    },
+                },
+                f,
+            )
+
+        # set-stdin creates target-a (create=True) and leaves target-b pending until explicit 'kc sync'
+        r = self.run_kc("set-stdin", "TEST_ALPHA", "--mcp-only", input_text=secret)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("kc-unit-test-target/target-a:TEST_ALPHA", r.stdout)
+        self.assertNotIn(secret, r.stdout)
+
+        st_before = self.run_kc("status")
+        self.assertIn("target-b:TEST_ALPHA", st_before.stdout)
+
+        sy = self.run_kc("sync", "TEST_ALPHA")
+        self.assertEqual(sy.returncode, 0, sy.stderr)
+        self.assertIn("1 created, 0 updated, 1 unchanged", sy.stdout)
+        self.assertNotIn(secret, sy.stdout)
         self.run_kc("delete", "TEST_ALPHA")
 
 

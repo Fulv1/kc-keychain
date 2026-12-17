@@ -36,7 +36,7 @@
     <rect width="1280" height="320" fill="url(#glow)"/>
     <rect width="1280" height="320" fill="url(#glow2)"/>
     <rect x="72" y="48" width="380" height="32" rx="16" fill="#38BDF8" fill-opacity=".1" stroke="#38BDF8" stroke-opacity=".5"/>
-    <text x="262.0" y="69" text-anchor="middle" class="pill">MACOS SECURITY CLI &amp; RAYCAST · v1.2</text>
+    <text x="262.0" y="69" text-anchor="middle" class="pill">MACOS SECURITY CLI &amp; RAYCAST · v1.3</text>
     <text x="72" y="140" class="t">kc-keychain</text>
     <text x="72" y="182" class="s">Zero-plaintext macOS Keychain secret injector for shells, CLI tools, Raycast, and MCP servers.</text>
     <line x1="120" y1="250" x2="1160" y2="250" stroke="#334155" stroke-width="3"/>
