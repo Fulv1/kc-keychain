@@ -4,7 +4,7 @@ This document explains the engineering choices, threat model, and deliberate tra
 
 ## 1. Origin: Why This Tool Exists
 
-Working in cybersecurity means juggling dozens of API tokens across shells, CLI investigation scripts, and local Model Context Protocol (MCP) servers. One evening, while auditing my own workstation for credential sprawl, I counted how many places a single API key had quietly ended up:
+Working in cybersecurity means caring deeply about secret hygiene and applying that discipline to your own machine first. One evening, while reviewing where my own API tokens lived across shells, CLI scripts, and local Model Context Protocol (MCP) servers, I counted how many places a single key had quietly ended up:
 
 1. `~/.zshrc` and `~/.config/fish/config.fish` (auto-backed up in dotfiles);
 2. three different MCP client JSON/TOML configuration files in plain text;

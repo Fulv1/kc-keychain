@@ -91,6 +91,28 @@ function winTarget(service: string, account: string): string {
   return `${assertSafeKeystoreId(service, "service")}:${assertSafeKeystoreId(account, "account")}`;
 }
 
+/**
+ * Lossless decoder for `/usr/bin/security find-generic-password -g` stderr.
+ * Unlike `-w` (which ambiguously dumps raw hex without `0x` whenever a secret
+ * contains newlines, backslashes, quotes, or UTF-8 bytes), `-g` unambiguously
+ * prefixes hex-encoded blobs with `password: 0x<HEX>` and wraps plain ASCII
+ * strings (including 64-char hex API keys) in `password: "<ASCII>"`.
+ */
+function decodeMacSecurityPassword(stderr: string): string | null {
+  const hexMatch = stderr.match(/^password:\s*0x([0-9A-Fa-f]+)\b/m);
+  if (hexMatch?.[1]) {
+    return Buffer.from(hexMatch[1], "hex").toString("utf8");
+  }
+  const strMatch = stderr.match(/^password:\s*"(.*)"\r?$/m);
+  if (strMatch && strMatch[1] !== undefined) {
+    return strMatch[1];
+  }
+  if (/^password:\s*\r?$/m.test(stderr)) {
+    return "";
+  }
+  return null;
+}
+
 // ─── Parse macOS `security -i` batched metadata output (zero secret decryption) ───
 
 function parseMacBatchMetadataOutput(
@@ -163,9 +185,9 @@ export async function keystoreGetAsync(
   assertSafeKeystoreId(account, "account");
 
   if (platform === "darwin") {
-    const r = await execFilePromise("/usr/bin/security", ["find-generic-password", "-s", service, "-a", account, "-w"]);
+    const r = await execFilePromise("/usr/bin/security", ["find-generic-password", "-s", service, "-a", account, "-g"]);
     if (r.code !== 0) return null;
-    return r.stdout.replace(/\r?\n$/, "");
+    return decodeMacSecurityPassword(r.stderr);
   }
 
   if (platform === "win32") {
@@ -269,10 +291,10 @@ export function keystoreGetSync(
   assertSafeKeystoreId(service, "service");
   assertSafeKeystoreId(account, "account");
   if (platform === "darwin") {
-    const r = spawnSync("/usr/bin/security", ["find-generic-password", "-s", service, "-a", account, "-w"], {
+    const r = spawnSync("/usr/bin/security", ["find-generic-password", "-s", service, "-a", account, "-g"], {
       encoding: "utf8",
     });
-    return r.status === 0 && typeof r.stdout === "string" ? r.stdout.replace(/\r?\n$/, "") : null;
+    return r.status === 0 && typeof r.stderr === "string" ? decodeMacSecurityPassword(r.stderr) : null;
   }
   if (platform === "linux") {
     const r = spawnSync("secret-tool", ["lookup", "service", service, "account", account], { encoding: "utf8" });

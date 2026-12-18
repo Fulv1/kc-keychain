@@ -6,7 +6,7 @@
 
 <a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 2.0.0"></a>
 <a href="#quick-start"><img src="docs/assets/badges/status.svg" alt="status: stable"></a>
-<a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 12/12 passing"></a>
+<a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 14/14 passing"></a>
 <a href="LICENSE"><img src="docs/assets/badges/license.svg" alt="license: MIT"></a>
 
 ### Keep API keys out of `.zshrc`, `.env`, MCP config files, and clipboard history.
@@ -19,9 +19,9 @@
 
 ## Why I built this
 
-Working in security, I regularly audit developer workstations and lab environments for exposed credentials. When I turned that same lens on my own laptop after wiring a dozen local CLI tools and Model Context Protocol (MCP) servers, the result was humbling: long-lived API keys had crept into shell startup files, multiple JSON/TOML client configs, and my clipboard manager's local SQLite history.
+Working in cybersecurity, I am obsessed with security hygiene and firmly believe you have to apply the same rigor to yourself first. At the same time, I am always looking to simplify my daily habits and remove friction from my workflows. When I inspected my own laptop after wiring a dozen local CLI tools and Model Context Protocol (MCP) servers, the reality was humbling: long-lived API keys had quietly crept into shell startup files, multiple JSON/TOML client configs, and my clipboard manager's local SQLite history.
 
-I did not want a cloud secret manager, a background agent holding a master key in memory, or a heavy npm dependency tree sitting in my shell startup path. Every modern OS already ships with a battle-tested local credential store (macOS Keychain, Windows Credential Manager, Linux `libsecret`), yet developers bypass it every day because the raw OS commands are clunky, slow to script, and easy to leak in `ps aux`.
+I wanted to turn that good security practice into an effortless daily habit and package it so anyone could adopt it in minutes, without needing a cloud vault, a background daemon holding a master key in memory, or a heavy npm dependency tree in the shell startup path. Every modern OS already ships with a built-in encrypted credential store (macOS Keychain, Windows Credential Manager, Linux `libsecret`), yet most of us bypass it because the raw OS commands are clunky, slow to script, and easy to leak in `ps aux`.
 
 **`kc-keychain` turns the native OS keystore into a fast, zero-dependency CLI (`kc`) and a native Raycast cockpit, keeping zero plaintext secrets on disk and injecting credentials into child processes in RAM only.**
 

@@ -239,3 +239,68 @@ test("Raycast Script Command dropdown sync populates variable names without secr
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("bin/kc launcher resolves relative and absolute symlinks cleanly (Homebrew / npm global)", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kc-sym-"));
+  try {
+    const linkPath = path.join(tmpDir, "kc");
+    fs.symlinkSync(path.join(REPO_ROOT, "bin", "kc"), linkPath);
+    const out = execFileSync(linkPath, ["version"], { encoding: "utf8" }).trim();
+    assert.equal(out, "2.0.0");
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("macOS Keychain integration: multi-line and UTF-8 secrets survive set-stdin, exec, and env sh", { skip: os.platform() !== "darwin" }, () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kc-ml-"));
+  const svc = "kc-unit-test-ephemeral-v2";
+  const env = { ...process.env, KC_SERVICE: svc, KC_CONFIG_DIR: tmpDir };
+  const secret = "-----BEGIN TEST-----\nCaf\u00e9_\"Quote\"\\Back=99\n-----END TEST-----";
+  const hexApiKey = "deadbeef0123456789abcdefdeadbeef0123456789abcdef0123456789abcdef";
+
+  try {
+    const rHex = spawnSync(process.execPath, [KC_CLI, "set-stdin", "TEST_HEX", "--mcp-only"], {
+      input: hexApiKey,
+      encoding: "utf8",
+      env,
+    });
+    assert.equal(rHex.status, 0, rHex.stderr);
+    const rHexExec = spawnSync(
+      process.execPath,
+      [KC_CLI, "exec", "TEST_HEX", "--", process.execPath, "-e", `process.stdout.write(process.env.TEST_HEX)`],
+      { encoding: "utf8", env },
+    );
+    assert.equal(rHexExec.stdout, hexApiKey, "64-char hex API keys must not be double-decoded");
+
+    const rSet = spawnSync(process.execPath, [KC_CLI, "set-stdin", "TEST_ML"], {
+      input: secret,
+      encoding: "utf8",
+      env,
+    });
+    assert.equal(rSet.status, 0, rSet.stderr);
+
+    const rExec = spawnSync(
+      process.execPath,
+      [
+        KC_CLI,
+        "exec",
+        "TEST_ML",
+        "--",
+        process.execPath,
+        "-e",
+        `process.stdout.write(String(process.env.TEST_ML === ${JSON.stringify(secret)}))`,
+      ],
+      { encoding: "utf8", env },
+    );
+    assert.equal(rExec.stdout, "true");
+
+    const envSh = spawnSync(process.execPath, [KC_CLI, "env", "sh"], { encoding: "utf8", env }).stdout;
+    const shEval = execFileSync("/bin/sh", ["-c", `${envSh}\nprintf '%s' "$TEST_ML"`], { encoding: "utf8" });
+    assert.equal(shEval, secret);
+  } finally {
+    spawnSync("/usr/bin/security", ["delete-generic-password", "-s", svc, "-a", "TEST_ML"]);
+    spawnSync("/usr/bin/security", ["delete-generic-password", "-s", svc, "-a", "TEST_HEX"]);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
