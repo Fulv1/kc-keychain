@@ -1,47 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="kc-keychain: Zero-plaintext macOS Keychain secret injector for shells, CLI tools, Raycast, and MCP servers.">
-  <title>kc-keychain: Zero-plaintext macOS Keychain secret injector for shells, CLI tools, Raycast, and MCP servers.</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="kc-keychain: Zero-plaintext OS Keystore secret manager and process injector">
+  <title>kc-keychain: Zero-plaintext OS Keystore secret manager and process injector</title>
   <defs>
-    <radialGradient id="glow" cx="82%" cy="18%" r="65%">
-      <stop offset="0" stop-color="#2563EB" stop-opacity=".55"/>
-      <stop offset=".55" stop-color="#1E40AF" stop-opacity=".18"/>
-      <stop offset="1" stop-color="#0F172A" stop-opacity="0"/>
+    <radialGradient id="glow_r" cx="84%" cy="22%" r="62%">
+      <stop offset="0%" stop-color="#0055FF" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#00E1FF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#071526" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glow2" cx="6%" cy="100%" r="45%">
-      <stop offset="0" stop-color="#0EA5E9" stop-opacity=".35"/>
-      <stop offset="1" stop-color="#0F172A" stop-opacity="0"/>
+    <radialGradient id="glow_l" cx="8%" cy="95%" r="48%">
+      <stop offset="0%" stop-color="#00F5A0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#071526" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="line" gradientUnits="userSpaceOnUse" x1="120" y1="250" x2="1160" y2="250">
-      <stop offset="0" stop-color="#2563EB"/><stop offset=".6" stop-color="#0EA5E9"/><stop offset="1" stop-color="#34D399"/>
+    <linearGradient id="grn_b" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00F5A0"/>
+      <stop offset="100%" stop-color="#00B87A"/>
+    </linearGradient>
+    <linearGradient id="blu_b" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#00E1FF"/>
+      <stop offset="100%" stop-color="#0055FF"/>
+    </linearGradient>
+    <linearGradient id="rail" gradientUnits="userSpaceOnUse" x1="120" y1="254" x2="1160" y2="254">
+      <stop offset="0%" stop-color="#00F5A0"/>
+      <stop offset="52%" stop-color="#00E1FF"/>
+      <stop offset="100%" stop-color="#0055FF"/>
     </linearGradient>
     <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
-      <circle cx="1.5" cy="1.5" r="1.2" fill="#ffffff" fill-opacity=".07"/>
+      <circle cx="1.5" cy="1.5" r="1.1" fill="#E2E8F0" fill-opacity="0.07"/>
     </pattern>
     <clipPath id="card"><rect width="1280" height="320" rx="18"/></clipPath>
+    <clipPath id="sky_m"><path d="M 0 0 L 200 0 L 200 63 C 148 63, 98 76, 16 121 L 0 130 Z"/></clipPath>
+    <clipPath id="sea_m"><path d="M 0 136 L 16 127 C 98 82, 148 69, 200 69 L 200 200 L 0 200 Z"/></clipPath>
+    <clipPath id="orb_m"><circle cx="102" cy="104" r="74"/></clipPath>
   </defs>
   <style>
-    .t { font: 700 54px 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; fill:#fff; letter-spacing:-.5px }
-    .s { font: 400 24px 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; fill:#E2E8F0 }
-    .pill { font: 600 14px 'IBM Plex Mono','SFMono-Regular',Menlo,Consolas,monospace; fill:#38BDF8; letter-spacing:1.5px }
-    .lbl { font: 500 15px 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; fill:#94A3B8 }
-    .flow { stroke-dasharray: 14 10; animation: flow 1.6s linear infinite }
-    .dot { animation: pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center }
-    .d0{animation-delay:0.00s} .d1{animation-delay:0.45s} .d2{animation-delay:0.90s} .d3{animation-delay:1.35s} .d4{animation-delay:1.80s}
-    @keyframes pulse { 0%,70%,100% { fill:#0F172A; transform: scale(1) } 15% { fill:#2563EB; transform: scale(1.35) } }
-    @keyframes flow { to { stroke-dashoffset: -24 } }
-    @media (prefers-reduced-motion: reduce) { .flow, .dot { animation: none } }
+    .t { font: 700 52px 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; fill:#F8FAFC; letter-spacing:-0.6px }
+    .s { font: 400 21px 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; fill:#CBD5E1 }
+    .pill { font: 600 13px 'IBM Plex Mono','SFMono-Regular',Menlo,Consolas,monospace; fill:#00F5A0; letter-spacing:1.4px }
+    .lbl { font: 500 14px 'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; fill:#94A3B8 }
   </style>
   <g clip-path="url(#card)">
-    <rect width="1280" height="320" fill="#0F172A"/>
+    <rect width="1280" height="320" fill="#071526"/>
     <rect width="1280" height="320" fill="url(#grid)"/>
-    <rect width="1280" height="320" fill="url(#glow)"/>
-    <rect width="1280" height="320" fill="url(#glow2)"/>
-    <rect x="72" y="48" width="380" height="32" rx="16" fill="#38BDF8" fill-opacity=".1" stroke="#38BDF8" stroke-opacity=".5"/>
-    <text x="262.0" y="69" text-anchor="middle" class="pill">MACOS SECURITY CLI &amp; RAYCAST · v1.3</text>
-    <text x="72" y="140" class="t">kc-keychain</text>
-    <text x="72" y="182" class="s">Zero-plaintext macOS Keychain secret injector for shells, CLI tools, Raycast, and MCP servers.</text>
-    <line x1="120" y1="250" x2="1160" y2="250" stroke="#334155" stroke-width="3"/>
-    <line class="flow" x1="120" y1="250" x2="1160" y2="250" stroke="url(#line)" stroke-width="3"/>
-    <circle class="dot d0" cx="120" cy="250" r="9" fill="#0F172A" stroke="#34D399" stroke-width="3"/><circle class="dot d1" cx="380" cy="250" r="9" fill="#0F172A" stroke="#2563EB" stroke-width="3"/><circle class="dot d2" cx="640" cy="250" r="9" fill="#0F172A" stroke="#2563EB" stroke-width="3"/><circle class="dot d3" cx="900" cy="250" r="9" fill="#0F172A" stroke="#2563EB" stroke-width="3"/><circle class="dot d4" cx="1160" cy="250" r="9" fill="#0F172A" stroke="#34D399" stroke-width="3"/>
-    <text x="120" y="284" text-anchor="middle" class="lbl">Store in Keychain</text><text x="380" y="284" text-anchor="middle" class="lbl">Scope (shell or mcp)</text><text x="640" y="284" text-anchor="middle" class="lbl">Inject in RAM</text><text x="900" y="284" text-anchor="middle" class="lbl">Concealed Copy</text><text x="1160" y="284" text-anchor="middle" class="lbl">TTY-Guarded Reveal</text>
+    <rect width="1280" height="320" fill="url(#glow_r)"/>
+    <rect width="1280" height="320" fill="url(#glow_l)"/>
+    <rect x="1" y="1" width="1278" height="318" rx="17" fill="none" stroke="#00E1FF" stroke-opacity="0.18" stroke-width="1.5"/>
+
+    <!-- Horizon Immerge Personal Monogram (Right Emblem) -->
+    <g transform="translate(1046, 36) scale(0.82)">
+      <circle cx="102" cy="104" r="84" fill="#071526" fill-opacity="0.65" stroke="#00E1FF" stroke-opacity="0.22" stroke-width="1.5"/>
+      <g clip-path="url(#sky_m)">
+        <g transform="translate(5, 0) skewX(-8)">
+          <path fill="url(#grn_b)" d="M 66 48 Q 66 34 80 34 L 142 34 Q 155 34 155 47 Q 155 60 142 60 L 93 60 L 93 92 L 130 92 Q 142 92 142 104 Q 142 116 130 116 L 93 116 L 93 205 L 66 205 Z"/>
+        </g>
+      </g>
+      <g clip-path="url(#orb_m)">
+        <g clip-path="url(#sea_m)">
+          <g transform="translate(5, 0) skewX(-8)">
+            <path fill-rule="evenodd" fill="url(#blu_b)" d="M -40 -20 L 240 -20 L 240 220 L -40 220 Z M 66 48 Q 66 34 80 34 L 142 34 Q 155 34 155 47 Q 155 60 142 60 L 93 60 L 93 92 L 130 92 Q 142 92 142 104 Q 142 116 130 116 L 93 116 L 93 205 L 66 205 Z"/>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <rect x="72" y="44" width="420" height="30" rx="15" fill="#00F5A0" fill-opacity="0.10" stroke="#00F5A0" stroke-opacity="0.45"/>
+    <text x="282" y="64" text-anchor="middle" class="pill">ZERO-RUNTIME-DEP TYPESCRIPT · v2.0</text>
+    <text x="72" y="134" class="t">kc-keychain</text>
+    <text x="72" y="176" class="s">OS Keystore secret manager and in-memory process injector. Zero plaintext on disk.</text>
+
+    <line x1="120" y1="254" x2="960" y2="254" stroke="#1E293B" stroke-width="3"/>
+    <line x1="120" y1="254" x2="960" y2="254" stroke="url(#rail)" stroke-width="3" stroke-dasharray="14 8"/>
+    <circle cx="120" cy="254" r="8" fill="#071526" stroke="#00F5A0" stroke-width="3"/>
+    <circle cx="330" cy="254" r="8" fill="#071526" stroke="#00E1FF" stroke-width="3"/>
+    <circle cx="540" cy="254" r="8" fill="#071526" stroke="#00E1FF" stroke-width="3"/>
+    <circle cx="750" cy="254" r="8" fill="#071526" stroke="#0055FF" stroke-width="3"/>
+    <circle cx="960" cy="254" r="8" fill="#071526" stroke="#00F5A0" stroke-width="3"/>
+    <text x="120" y="286" text-anchor="middle" class="lbl">OS Keystore (-i)</text>
+    <text x="330" y="254" dy="32" text-anchor="middle" class="lbl">Zero-Decrypt Index</text>
+    <text x="540" y="286" text-anchor="middle" class="lbl">Scoped RAM Exec</text>
+    <text x="750" y="286" text-anchor="middle" class="lbl">Concealed Copy</text>
+    <text x="960" y="286" text-anchor="middle" class="lbl">Raycast Cockpit</text>
   </g>
 </svg>

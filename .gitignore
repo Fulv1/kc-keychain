@@ -1,13 +1,17 @@
+# OS and build artifacts
 .DS_Store
+Thumbs.db
 __pycache__/
-*.py[cod]
-.pytest_cache/
+*.pyc
+dist/
+node_modules/
+raycast-extension/node_modules/
+raycast-extension/dist/
+npm-debug.log*
+*.bak-*
+
+# Never commit local secrets or test artifacts
 *.env
 *.env.*
-!*example*
-*.local.json
-*.bak*
-
-node_modules/
-dist/
-raycast-env.d.ts
+*.pem
+*.key

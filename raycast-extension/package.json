@@ -2,7 +2,7 @@
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "kc-keychain",
   "title": "Keychain Secrets (kc)",
-  "description": "Store, rotate, and inject macOS Keychain secrets into shells, CLI tools, and MCP servers with zero plaintext on disk.",
+  "description": "Store, rotate, synchronize, and inject macOS Keychain secrets into shells, scripts, and MCP servers with zero plaintext on disk.",
   "icon": "extension-icon.png",
   "author": "Fulv1",
   "categories": [
@@ -14,19 +14,46 @@
   "platforms": [
     "macOS"
   ],
+  "preferences": [
+    {
+      "name": "keychainService",
+      "title": "Keychain Service Name",
+      "description": "Primary macOS Keychain service name where secrets are stored.",
+      "type": "textfield",
+      "required": false,
+      "default": "mac-env",
+      "placeholder": "mac-env"
+    },
+    {
+      "name": "configDirectory",
+      "title": "Configuration Directory",
+      "description": "Directory holding non-secret variable registries and audit metadata.",
+      "type": "textfield",
+      "required": false,
+      "default": "~/.config/mac-env",
+      "placeholder": "~/.config/mac-env"
+    }
+  ],
   "commands": [
     {
       "name": "manage-entries",
       "title": "Manage Keychain Secrets",
       "subtitle": "kc",
-      "description": "Search, copy (concealed), rotate, inspect JWT expiry, and generate zero-plaintext MCP snippets.",
+      "description": "Search, copy concealed, rotate, inspect JWT expiry, and generate zero-plaintext MCP snippets without decrypting secrets on list.",
       "mode": "view"
     },
     {
       "name": "add-entry",
       "title": "Add or Rotate Keychain Secret",
       "subtitle": "kc",
-      "description": "Store or update a secret in macOS Keychain with shell+gui or mcp-only scope.",
+      "description": "Store or rotate a secret in macOS Keychain with shell+gui or mcp-only scope.",
+      "mode": "view"
+    },
+    {
+      "name": "sync-targets",
+      "title": "Sync Linked Keychain Targets",
+      "subtitle": "kc",
+      "description": "Synchronize secrets to external Keychain profiles declared in local-integrations.json.",
       "mode": "view"
     }
   ],
@@ -35,11 +62,12 @@
   },
   "devDependencies": {
     "@types/node": "22.13.10",
-    "@types/react": "18.3.23",
+    "@types/react": "19.0.10",
     "typescript": "5.8.3"
   },
   "scripts": {
     "build": "ray build -e dist",
+    "typecheck": "tsc --noEmit",
     "dev": "ray develop",
     "lint": "ray lint",
     "fix-lint": "ray lint --fix"

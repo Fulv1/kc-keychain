@@ -2,18 +2,39 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SHARE_DIR="${HOME}/.local/share/kc-keychain"
 BIN_DIR="${HOME}/.local/bin"
 
-mkdir -p "${BIN_DIR}"
-rm -f "${BIN_DIR}/kc"
-# Copy (do NOT symlink) into ~/.local/bin: macOS TCC blocks GUI apps like Claude Desktop
-# from opening symlink targets located inside ~/Documents, ~/Desktop, or ~/Downloads ([Errno 1] Operation not permitted).
-install -m 0755 "${REPO_DIR}/bin/kc" "${BIN_DIR}/kc"
-xattr -c "${BIN_DIR}/kc" 2>/dev/null || true
-echo "Installed binary copy: ${BIN_DIR}/kc"
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${PATH:-}"
+NODE_BIN="$(command -v node || true)"
+if [ -z "${NODE_BIN}" ]; then
+  echo "Error: Node.js (>= 22) is required to run kc." >&2
+  exit 1
+fi
 
-echo ""
-echo "Optional shell auto-loading (loads 'shell+gui' secrets in RAM at terminal startup):"
-echo "  zsh  (~/.zshrc):                         [ -x \"\$HOME/.local/bin/kc\" ] && eval \"\$(\"\$HOME/.local/bin/kc\" env sh)\""
-echo "  bash (~/.bashrc):                        [ -x \"\$HOME/.local/bin/kc\" ] && eval \"\$(\"\$HOME/.local/bin/kc\" env sh)\""
-echo "  fish (~/.config/fish/conf.d/kc.fish):    test -x \$HOME/.local/bin/kc; and \$HOME/.local/bin/kc env fish | source"
+if [ ! -f "${REPO_DIR}/dist/cli.js" ]; then
+  echo "Building TypeScript sources..."
+  (cd "${REPO_DIR}" && ([ -d node_modules ] || npm install --no-audit --no-fund) && npm run build)
+fi
+
+mkdir -p "${SHARE_DIR}/dist" "${BIN_DIR}"
+rsync -a --delete "${REPO_DIR}/dist/" "${SHARE_DIR}/dist/"
+cp "${REPO_DIR}/package.json" "${SHARE_DIR}/package.json"
+
+# Install a real wrapper file (never a symlink into ~/Documents, which macOS TCC blocks for GUI MCP hosts)
+cat > "${BIN_DIR}/kc" <<EOF
+#!/bin/sh
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:\${PATH:-}"
+exec "${NODE_BIN}" "\${HOME}/.local/share/kc-keychain/dist/cli.js" "\$@"
+EOF
+chmod 0755 "${BIN_DIR}/kc"
+xattr -cr "${SHARE_DIR}" "${BIN_DIR}/kc" 2>/dev/null || true
+
+echo "Installed TCC-safe runtime to ${SHARE_DIR} and launcher ${BIN_DIR}/kc"
+
+RAY_EXT_OUT="${HOME}/.config/raycast/extensions/kc-keychain"
+RAY_CLI="${REPO_DIR}/raycast-extension/node_modules/.bin/ray"
+if [ -d "${RAY_EXT_OUT}" ] && [ -x "${RAY_CLI}" ]; then
+  (cd "${REPO_DIR}/raycast-extension" && "${RAY_CLI}" build -o "${RAY_EXT_OUT}")
+  echo "Updated live Raycast extension at ${RAY_EXT_OUT}"
+fi

@@ -6,13 +6,14 @@ Never commit live credentials, API keys, private keys, or personal data to this 
 
 | Version | Supported |
 |---|---|
-| `1.0.x` | Yes |
-| `< 1.0` | No |
+| `2.0.x` | Yes |
+| `< 2.0` | Security fixes only |
 
 ## Threat Model & Boundaries
 
-- `kc-keychain` eliminates plaintext secrets from shell rc files (`~/.zshrc`, `~/.bashrc`, `config.fish`), MCP client JSON configs, `ps aux` command-line arguments, clipboard history databases, and non-interactive AI agent stdout pipes.
-- Secrets reside in the user's macOS login Keychain, which is unlocked while the macOS user session is logged in. Local processes running under the same macOS UID can query unlocked login Keychain items unless per-item ACL prompts are configured in Keychain Access.
+- `kc-keychain` eliminates plaintext secrets from shell rc files (`~/.zshrc`, `~/.bashrc`, `config.fish`, `$PROFILE`), MCP client JSON/TOML configs, `ps aux` command-line arguments, clipboard history databases, and non-interactive stdout pipes.
+- Listing secrets (`kc status` and the Raycast list view) never decrypts secret payloads; it verifies item metadata (`cdat`/`mdat`) and reads cached non-secret fingerprints (`length`, `sha256[:8]`, JWT expiry).
+- Secrets reside in the user's OS credential store (macOS login Keychain, Windows Credential Manager, or Linux Secret Service), which is unlocked while the user session is logged in. Local processes running under the same OS user UID can query unlocked items unless per-item OS ACL prompts are configured. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full threat model.
 
 ## Reporting a Vulnerability
 

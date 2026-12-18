@@ -1,29 +1,29 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="kc-keychain: Zero-plaintext macOS Keychain secret injector" width="100%">
+<img src="docs/assets/banner.svg" alt="kc-keychain: Zero-plaintext OS Keystore secret manager and process injector" width="100%">
 
 <br>
 
-<a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 1.3.0"></a>
+<a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 2.0.0"></a>
 <a href="#quick-start"><img src="docs/assets/badges/status.svg" alt="status: stable"></a>
-<a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 9/9 passing"></a>
+<a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 12/12 passing"></a>
 <a href="LICENSE"><img src="docs/assets/badges/license.svg" alt="license: MIT"></a>
 
-### Keep API keys out of `.zshrc`, `.env`, MCP JSON files, and clipboard history on macOS.
+### Keep API keys out of `.zshrc`, `.env`, MCP config files, and clipboard history.
 
-[Why](#why) · [What you get](#what-you-get) · [How it works](#how-it-works) · [Quick start](#quick-start) · [MCP & Raycast](#mcp--raycast) · [Safeguards](#safeguards) · [Tests](#tests)
+[Why I built this](#why-i-built-this) · [What you get](#what-you-get) · [How it works](#how-it-works) · [Quick start](#quick-start) · [MCP & Raycast](#mcp--raycast) · [Architecture & Security](ARCHITECTURE.md) · [Tests](#tests)
 
 </div>
 
 ---
 
-## Why
+## Why I built this
 
-Developers who run local CLI tools, Raycast extensions, and Model Context Protocol (MCP) servers on macOS end up scattering long-lived API tokens in plaintext across `~/.zshrc`, `~/.bashrc`, `claude_desktop_config.json`, Cursor/Devin MCP configs, and clipboard managers. One accidental `cat ~/.zshrc`, dotfile backup, or AI coding agent file read exposes every key at once.
+Working in security, I regularly audit developer workstations and lab environments for exposed credentials. When I turned that same lens on my own laptop after wiring a dozen local CLI tools and Model Context Protocol (MCP) servers, the result was humbling: long-lived API keys had crept into shell startup files, multiple JSON/TOML client configs, and my clipboard manager's local SQLite history.
 
-macOS ships with a built-in encrypted login Keychain (`/usr/bin/security`), but its raw CLI flags are awkward, easy to leak in `ps aux`, and painful to wire across `zsh`, `bash`, `fish`, and JSON-only MCP server definitions.
+I did not want a cloud secret manager, a background agent holding a master key in memory, or a heavy npm dependency tree sitting in my shell startup path. Every modern OS already ships with a battle-tested local credential store (macOS Keychain, Windows Credential Manager, Linux `libsecret`), yet developers bypass it every day because the raw OS commands are clunky, slow to script, and easy to leak in `ps aux`.
 
-**`kc-keychain` gives you a single zero-dependency `kc` command that stores secrets in macOS Keychain and injects them into shells, scripts, and MCP servers in RAM only.**
+**`kc-keychain` turns the native OS keystore into a fast, zero-dependency CLI (`kc`) and a native Raycast cockpit, keeping zero plaintext secrets on disk and injecting credentials into child processes in RAM only.**
 
 ## What you get
 
@@ -32,19 +32,19 @@ macOS ships with a built-in encrypted login Keychain (`/usr/bin/security`), but 
 <td width="33%" valign="top">
 
 ### Scoped RAM Injection
-Split secrets between `shell+gui` (auto-loaded in `zsh`, `bash`, `fish`, and `launchctl`) and `mcp-only` (never in interactive terminals, injected per process with `kc exec`).
+Separate `shell+gui` variables (auto-loaded in `zsh`, `bash`, `fish`, PowerShell, and `launchctl`) from `mcp-only` secrets that stay isolated from interactive shells and enter RAM only via `kc exec`.
 
 </td>
 <td width="33%" valign="top">
 
-### Zero-Plaintext MCP Configs
-Wrap any stdio MCP server in Claude Desktop, Cursor, Devin, or Raycast with `kc exec VAR -- cmd`. Supports `DST=SRC` aliasing so multiple tools share one Keychain entry.
+### ~25 ms Zero-Decrypt Index
+`kc status` and the Raycast list verify all items in a single batched `security -i` pass (`~25 ms` for 30 keys) using cached `sha256[:8]` and JWT expiry metadata, without decrypting a single secret on list.
 
 </td>
 <td width="33%" valign="top">
 
-### Clipboard & AI Leak Guards
-`kc copy` tags `NSPasteboard` with `ConcealedType` so Raycast and clipboard managers ignore it, then wipes it in 45s. `kc reveal` refuses pipes and AI agent sessions.
+### Supply-Chain & Leak Guards
+Written in strict TypeScript on Node.js 22+ with **zero runtime npm dependencies**. `kc copy` sets `NSPasteboard` `ConcealedType` and wipes the clipboard after 45s; `kc reveal` enforces a real `/dev/tty`.
 
 </td>
 </tr>
@@ -55,38 +55,45 @@ Wrap any stdio MCP server in Claude Desktop, Cursor, Devin, or Raycast with `kc 
 ```mermaid
 %%{init: {'theme':'base', 'themeVariables': {'fontFamily':'IBM Plex Sans, Segoe UI, Helvetica, sans-serif', 'fontSize':'14px', 'lineColor':'#64748B', 'edgeLabelBackground':'#F1F5F9'}}}%%
 flowchart LR
-    S1["1 · kc set / Raycast"] -- "stdin hex (-i)" --> KC["macOS Keychain (mac-env)"]
-    KC -- "shell+gui" --> SH["2 · zsh / bash / fish"]
+    S1["1 · kc set / Raycast"] -- "stdin hex (-i)" --> KC["OS Keystore (mac-env)"]
+    KC -- "shell+gui" --> SH["2 · zsh / bash / fish / pwsh"]
     KC -- "mcp-only" --> EX["3 · kc exec -- mcp-server"]
     KC -- "ConcealedType" --> CB["4 · Clipboard (45s wipe)"]
-    classDef step fill:#2563EB,stroke:#1E40AF,color:#ffffff
-    classDef gate fill:#0F172A,stroke:#34D399,stroke-width:2px,color:#ffffff
+    classDef step fill:#0055FF,stroke:#00E1FF,color:#ffffff
+    classDef gate fill:#071526,stroke:#00F5A0,stroke-width:2px,color:#ffffff
     class SH,EX,CB step
     class S1,KC gate
 ```
 
 | # | Command | What happens |
 |---|---|---|
-| 1 | `kc set OPENAI_API_KEY` | Reads the secret with echo disabled and writes it to macOS Keychain via `security -i` stdin hex (never visible in `ps aux`). |
-| 2 | `kc set DB_PASS --mcp-only` | Stores the secret in Keychain without exporting it to interactive shells or `launchctl`. |
-| 3 | `kc` (or `kc status`) | Prints stored variable names, scope, character count, and an 8-char SHA-256 prefix for blind rotation checks. Never prints values. Also shows last-modified time and actor. |
-| 4 | `kc exec DB_PASS -- psql` | Injects `DB_PASS` into the child process environment in RAM and `exec`s `psql` directly. |
-| 5 | `kc copy OPENAI_API_KEY` | Copies the secret with `org.nspasteboard.ConcealedType` (hidden from Raycast Clipboard History) and clears it after 45 seconds. |
-| 6 | `kc reveal OPENAI_API_KEY` | Prompts on `/dev/tty` in a real human terminal; refuses non-TTY pipes and AI coding agent environments. |
-| 7 | `kc sync [NAME...]` | Re-copies secrets to the extra Keychain items declared in `sync_on_set` (`~/.config/mac-env/local-integrations.json`), creating missing targets. Prints only hash prefixes. |
+| 1 | `kc set OPENAI_API_KEY` | Prompts with terminal echo off and writes to the OS keystore over `stdin` (never visible in `ps aux`). |
+| 2 | `kc set DB_PASS --mcp-only` | Stores the secret without exporting it to interactive shells or `launchctl`. |
+| 3 | `kc` *(or `kc status [--json]`)* | Lists stored names, scope, length, `sha256[:8]` prefix, JWT expiry, and last-modified actor in ~25 ms without decrypting secrets. |
+| 4 | `kc exec DB_PASS -- psql` | Injects `DB_PASS` into the child process environment in RAM and spawns `psql` directly. |
+| 5 | `kc copy OPENAI_API_KEY` | Copies with `org.nspasteboard.ConcealedType` (skipped by Raycast / Maccy / Paste) and clears in 45s. |
+| 6 | `kc reveal OPENAI_API_KEY` | Confirms on `/dev/tty` in a real human terminal; refuses pipes, `TERM=dumb`, and CI/headless runners. |
+| 7 | `kc sync [NAME...]` | Propagates secrets to linked keystore items declared in `sync_on_set` (`local-integrations.json`), creating missing targets. |
 
 > [!TIP]
-> When two tools expect different environment variable names for the same API key, store it once and alias on the fly: `kc exec OTHER_TOOL_KEY=MY_API_KEY -- other-tool`.
+> When two tools expect different environment variable names for the same credential, store it once and alias on the fly: `kc exec VT_APIKEY=VIRUSTOTAL_API_KEY -- my-tool`.
 
 ## Quick start
+
+### Requirements
+- **Node.js 22+** (zero runtime npm packages; built-in `node:*` modules only)
+- **macOS** (`/usr/bin/security` + `/usr/bin/osascript`), **Windows** (Credential Manager), or **Linux** (`secret-tool` / `xclip`)
 
 ```bash
 git clone https://github.com/Fulv1/kc-keychain.git
 cd kc-keychain
+npm install && npm run build
 ./install.sh
 ```
 
-Ensure `~/.local/bin` is on your `PATH`, then optionally add automatic `shell+gui` loading to the shells you use:
+*(On Windows PowerShell: `.\install.ps1`)*
+
+Ensure `~/.local/bin` is on your `PATH`, then optionally load `shell+gui` variables at shell startup:
 
 ```bash
 # zsh (~/.zshrc) or bash (~/.bashrc)
@@ -98,19 +105,16 @@ Ensure `~/.local/bin` is on your `PATH`, then optionally add automatic `shell+gu
 test -x $HOME/.local/bin/kc; and $HOME/.local/bin/kc env fish | source
 ```
 
-### Requirements
-
-| Tool | Used for | Needed? |
-|---|---|---|
-| macOS (`/usr/bin/security`, `/usr/bin/osascript`) | Login Keychain storage and `NSPasteboard` concealed clipboard | Required |
-| Python 3.9+ (`/usr/bin/python3`) | Standard-library CLI runtime (zero `pip` packages) | Required |
-| Raycast | Optional GUI cockpit via `raycast/*.sh` Script Commands | Optional |
+```powershell
+# PowerShell ($PROFILE)
+kc env pwsh | Invoke-Expression
+```
 
 ## MCP & Raycast
 
-### Claude Desktop, Cursor, or Devin (`mcp_config.json`)
+### Zero-Plaintext MCP Server Configs (`mcp_config.json` / `claude_desktop_config.json` / `config.toml`)
 
-Remove secret values from `"env"` and let `kc exec` inject them in memory at server startup:
+Remove secret values from `"env"` blocks and let `kc exec` inject them in memory when the MCP host launches the server:
 
 ```json
 {
@@ -121,58 +125,45 @@ Remove secret values from `"env"` and let `kc exec` inject them in memory at ser
         "exec",
         "BRAVE_API_KEY",
         "--",
-        "/opt/homebrew/bin/npx",
-        "-y",
-        "@modelcontextprotocol/server-brave-search"
+        "/Users/yourname/.local/bin/mcp-server-brave-search"
       ]
     }
   }
 }
 ```
 
-*(JSON MCP configs do not expand `~` or `$HOME`: run `kc snippet BRAVE_API_KEY --copy` to generate the exact block with your absolute home path.)*
-
-### Raycast AI MCP UI
-
-In Raycast **Settings -> AI -> MCP**, edit any stdio server:
-- **Command**: `/Users/yourname/.local/bin/kc`
-- **Arguments**: `["exec", "BRAVE_API_KEY", "--", "/opt/homebrew/bin/npx", "-y", "@modelcontextprotocol/server-brave-search"]`
-- **Environment**: delete the secret variable row; keep only non-secret URLs or flags.
+*(JSON MCP configs do not expand `~` or `$HOME`: run `kc snippet BRAVE_API_KEY --copy` to generate the ready-to-paste block with your absolute path.)*
 
 ### Native Raycast Extension (`raycast-extension/`)
 
-A full TypeScript/React Raycast extension (`@raycast/api`) lives in `raycast-extension/` and is ready for both local installation and Raycast Store submission:
-- **Manage Keychain Secrets**: real-time searchable `<List>` with scope filter (`shell+gui`, `mcp-only`, external), decoded JWT expiration badges (`exp YYYY-MM-DD`, expiring-soon warnings), blind `sha256[:8]` verification prefixes, one-key concealed copy (`Clipboard.copy` with `{ concealed: true }`), modal rotation `<Form>` (`Cmd+E`), scope toggle (`Cmd+T`), and one-keystroke MCP JSON / Raycast MCP argument copy.
-- **Add or Rotate Keychain Secret**: dedicated `<Form>` command that preserves input state across window switches.
+The Raycast extension shares the exact same TypeScript core (`src/core/`) as the `kc` CLI, runs 100% asynchronously with instant cached rendering, and works out of the box even before installing the CLI:
+
+- **Manage Keychain Secrets**: searchable list with scope filtering (`shell+gui`, `mcp-only`, external), decoded JWT expiry badges (`exp YYYY-MM-DD`, expiring-soon warnings), `sha256[:8]` rotation checks, concealed clipboard copy (`{ concealed: true }`), modal rotation (`Cmd+E`), scope toggle (`Cmd+T`), linked target sync (`Cmd+S`), and one-keystroke MCP snippet copy.
+- **Add or Rotate Keychain Secret**: dedicated form that preserves input state across window switches.
+- **Sync Linked Keychain Targets**: one-step propagation across external profiles declared in `local-integrations.json`.
 
 ```bash
 cd raycast-extension
 npm install && npm run build
-# Then run "Import Extension" in Raycast and select raycast-extension/
+# Open Raycast -> "Import Extension" -> select raycast-extension/
 ```
 
-### Lightweight Raycast Script Commands (`raycast/`)
+## Design & Security Choices
 
-If you prefer standalone bash Script Commands without Node.js, copy `raycast/*.sh` into your Raycast Script Directory (for example `~/.Raycast/Scripts-Dir/`) and run `kc sync-raycast` once. Every subsequent `kc set`, `rename`, or `delete` automatically refreshes the searchable variable dropdowns (variable names only, never values).
-
-## Safeguards
-
-- **No `argv` leakage on write**: `kc` pipes hex-encoded payloads into `/usr/bin/security -i` over `stdin` instead of passing `-w <secret>` on the command line.
-- **Concealed clipboard**: `kc copy` sets `org.nspasteboard.ConcealedType`, `org.nspasteboard.TransientType`, and `org.nspasteboard.AutoGeneratedType` via AppKit `NSPasteboard` so compliant clipboard managers (Raycast, Maccy, Paste, Alfred) skip recording the entry, then clears the pasteboard after 45 seconds if unchanged.
-- **Anti-agent `reveal` lock**: `kc reveal` verifies both `stdin.isatty()` and `stdout.isatty()`, rejects known AI agent environment markers (`CLAUDECODE`, `CODEX_*`, `CURSOR_AGENT`, `DEVIN_*`, `AIDER*`), and requires pressing Enter directly on `/dev/tty`.
-- **Safe shell quoting**: `kc env sh` and `kc env fish` escape single quotes, backslashes, and `$` expansions so arbitrary password characters never execute or truncate on shell startup.
-
-> [!IMPORTANT]
-> Secrets stored in the macOS login Keychain are accessible while your macOS user account is logged in. `kc-keychain` protects against plaintext files, dotfile leaks, clipboard history persistence, and accidental LLM stdout capture, not against root or same-UID malware running on an unlocked Mac.
+Read **[ARCHITECTURE.md](ARCHITECTURE.md)** for the full breakdown of:
+- Threat model and explicit non-goals (unlocked login Keychain boundaries);
+- Why the CLI has zero runtime npm dependencies;
+- How batched `security -i` metadata queries + `mdat`-invalidated fingerprints cut list latency from `1.7s` to `~25ms` while eliminating unnecessary secret decryption;
+- How strict identifier allowlisting prevents command injection into `security -i`.
 
 ## Tests
 
-Run the unit and macOS Keychain integration suite (uses an isolated ephemeral service `kc-unit-test-ephemeral` and temporary config directory, touching none of your real secrets):
+Run the unit and live macOS Keychain integration suite (uses isolated ephemeral services `kc-unit-test-ephemeral-v2` and temporary config directories, never touching your real secrets):
 
 ```bash
-python3 -m unittest discover -s tests -v
+npm test
 ```
 
 ---
 
-Maintained by [@Fulv1](https://github.com/Fulv1) · Released under the [MIT License](LICENSE).
+Crafted and maintained by [@Fulv1](https://github.com/Fulv1) · Released under the [MIT License](LICENSE).

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 200 200" role="img" aria-label="kc-keychain icon">
+  <defs>
+    <linearGradient id="bg_kc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#071526"/>
+      <stop offset="100%" stop-color="#0B213B"/>
+    </linearGradient>
+    <linearGradient id="grn_kc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00F5A0"/>
+      <stop offset="100%" stop-color="#00B87A"/>
+    </linearGradient>
+    <linearGradient id="blu_kc" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#00E1FF"/>
+      <stop offset="100%" stop-color="#0055FF"/>
+    </linearGradient>
+    <clipPath id="card_kc">
+      <rect x="8" y="8" width="184" height="184" rx="42"/>
+    </clipPath>
+    <clipPath id="sky_kc">
+      <path d="M 0 0 L 200 0 L 200 63 C 148 63, 98 76, 16 121 L 0 130 Z"/>
+    </clipPath>
+    <clipPath id="sea_kc">
+      <path d="M 0 136 L 16 127 C 98 82, 148 69, 200 69 L 200 200 L 0 200 Z"/>
+    </clipPath>
+    <clipPath id="orb_kc">
+      <circle cx="102" cy="104" r="72"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#card_kc)">
+    <rect x="8" y="8" width="184" height="184" fill="url(#bg_kc)"/>
+    <rect x="8.75" y="8.75" width="182.5" height="182.5" rx="41.25" fill="none" stroke="#00E1FF" stroke-opacity="0.22" stroke-width="1.5"/>
+    <g clip-path="url(#sky_kc)">
+      <g transform="translate(5, 0) skewX(-8)">
+        <path fill="url(#grn_kc)" d="M 66 48 Q 66 34 80 34 L 142 34 Q 155 34 155 47 Q 155 60 142 60 L 93 60 L 93 92 L 130 92 Q 142 92 142 104 Q 142 116 130 116 L 93 116 L 93 205 L 66 205 Z"/>
+      </g>
+    </g>
+    <g clip-path="url(#orb_kc)">
+      <g clip-path="url(#sea_kc)">
+        <g transform="translate(5, 0) skewX(-8)">
+          <path fill-rule="evenodd" fill="url(#blu_kc)" d="M -40 -20 L 240 -20 L 240 220 L -40 220 Z M 66 48 Q 66 34 80 34 L 142 34 Q 155 34 155 47 Q 155 60 142 60 L 93 60 L 93 92 L 130 92 Q 142 92 142 104 Q 142 116 130 116 L 93 116 L 93 205 L 66 205 Z"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
