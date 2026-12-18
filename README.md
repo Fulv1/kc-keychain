@@ -11,7 +11,7 @@
 
 ### Keep API keys out of `.zshrc`, `.env`, MCP config files, and clipboard history.
 
-[Why I built this](#why-i-built-this) · [What you get](#what-you-get) · [How it works](#how-it-works) · [Quick start](#quick-start) · [MCP & Raycast](#mcp--raycast) · [Architecture & Security](ARCHITECTURE.md) · [Tests](#tests)
+[Why I built this](#why-i-built-this) · [What you get](#what-you-get) · [How it works](#how-it-works) · [Quick start](#quick-start) · [MCP & Raycast](#mcp--raycast) · [Roadmap](#roadmap) · [Architecture & Security](ARCHITECTURE.md) · [Tests](#tests)
 
 </div>
 
@@ -155,6 +155,14 @@ Read **[ARCHITECTURE.md](ARCHITECTURE.md)** for the full breakdown of:
 - Why the CLI has zero runtime npm dependencies;
 - How batched `security -i` metadata queries + `mdat`-invalidated fingerprints cut list latency from `1.7s` to `~25ms` while eliminating unnecessary secret decryption;
 - How strict identifier allowlisting prevents command injection into `security -i`.
+
+## Roadmap
+
+- [ ] **Homebrew Tap Formula (`v2.1`)**: single-command installation via `brew install Fulv1/tap/kc-keychain`.
+- [ ] **Proactive Expiry Filter (`v2.1`)**: `kc status --expiring 14d` and Raycast quick filter for JWTs and API tokens nearing expiration.
+- [ ] **Optional Touch ID / Biometric Gate (`v2.2`)**: opt-in `--biometric` flag (`SecAccessControl` `.userPresence`) for production secrets requiring explicit Touch ID / Apple Watch confirmation on read, while keeping daily dev/MCP keys frictionless.
+- [ ] **`.env.example` Hydration (`v2.2`)**: `kc init --from .env.example` to onboard a project's required secret names into Keychain in one interactive pass without ever creating a `.env` file.
+- [ ] **Raycast Store Publication**: official release on `raycast/extensions`.
 
 ## Tests
 
