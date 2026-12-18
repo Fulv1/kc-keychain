@@ -3,7 +3,7 @@
   "name": "kc-keychain",
   "title": "Keychain Secrets (kc)",
   "description": "Store, rotate, synchronize, and inject macOS Keychain secrets into shells, scripts, and MCP servers with zero plaintext on disk.",
-  "icon": "extension-icon.png",
+  "icon": "kc-key-icon.png",
   "author": "Fulv1",
   "categories": [
     "Security",
