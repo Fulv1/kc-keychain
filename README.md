@@ -4,7 +4,7 @@
 
 <br>
 
-<a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 2.0.0"></a>
+<a href="CHANGELOG.md"><img src="docs/assets/badges/version.svg" alt="version 2.1.0"></a>
 <a href="#quick-start"><img src="docs/assets/badges/status.svg" alt="status: stable"></a>
 <a href="#tests"><img src="docs/assets/badges/tests.svg" alt="tests: 14/14 passing"></a>
 <a href="LICENSE"><img src="docs/assets/badges/license.svg" alt="license: MIT"></a>

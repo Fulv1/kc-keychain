@@ -246,7 +246,7 @@ test("bin/kc launcher resolves relative and absolute symlinks cleanly (Homebrew 
     const linkPath = path.join(tmpDir, "kc");
     fs.symlinkSync(path.join(REPO_ROOT, "bin", "kc"), linkPath);
     const out = execFileSync(linkPath, ["version"], { encoding: "utf8" }).trim();
-    assert.equal(out, "2.0.0");
+    assert.equal(out, "2.1.0");
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

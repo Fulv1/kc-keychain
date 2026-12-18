@@ -26,7 +26,7 @@ import {
   syncRaycastScriptDropdowns,
 } from "./core/vault.js";
 
-export const KC_VERSION = "2.0.0";
+export const KC_VERSION = "2.1.0";
 
 const HELP_TEXT = `kc ${KC_VERSION} - Zero-plaintext OS Keystore secret manager and process injector
 
@@ -223,15 +223,17 @@ async function cmdReveal(name: string): Promise<number> {
     return 1;
   }
 
+  const ttyReadPath = process.platform === "win32" ? "CONIN$" : "/dev/tty";
+  const ttyWritePath = process.platform === "win32" ? "CONOUT$" : "/dev/tty";
   let ttyIn: fs.ReadStream | undefined;
   let ttyOut: fs.WriteStream | undefined;
   try {
-    const fdIn = fs.openSync("/dev/tty", "r");
-    const fdOut = fs.openSync("/dev/tty", "w");
+    const fdIn = fs.openSync(ttyReadPath, "r");
+    const fdOut = fs.openSync(ttyWritePath, "w");
     ttyIn = fs.createReadStream("", { fd: fdIn });
     ttyOut = fs.createWriteStream("", { fd: fdOut });
   } catch {
-    process.stderr.write("kc reveal: /dev/tty unavailable.\n");
+    process.stderr.write(`kc reveal: interactive console (${ttyReadPath}) unavailable.\n`);
     return 1;
   }
 

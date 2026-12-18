@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Homebrew tap formula (`brew install Fulv1/tap/kc-keychain`).
 - Raycast Store submission (`raycast/extensions`).
 
+## [2.1.0] - 2026-12-18
+
+### Added
+- **Windows 11 & Raycast for Windows Support**: enabled `["macOS", "Windows"]` in the Raycast extension manifest, single-call zero-decryption `CredEnumerateW` batch metadata in Windows Credential Manager, Windows 11 Clipboard History & Cloud-Sync exclusion flags (`CanIncludeInClipboardHistory = 0`) with 45s auto-wipe in `kc copy`, and `CONIN$`/`CONOUT$` interactive console gating in `kc reveal`.
+
 ## [2.0.0] - 2026-12-17
 
 ### Changed

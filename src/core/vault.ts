@@ -787,12 +787,45 @@ export async function copySecretConcealedAsync(value: string, autoClearSeconds =
   }
 
   if (platform === "win32") {
+    // Set clipboard with Windows 11 History & Cloud-Sync exclusion flags
+    const psSet = `
+$val = [Console]::In.ReadToEnd()
+Add-Type -AssemblyName System.Windows.Forms
+$do = New-Object System.Windows.Forms.DataObject
+$do.SetText($val)
+$zero = New-Object System.IO.MemoryStream (,[byte[]](0,0,0,0))
+$do.SetData('CanIncludeInClipboardHistory', $false, $zero)
+$do.SetData('CanUploadToCloudClipboard', $false, $zero)
+$do.SetData('ExcludeClipboardContentFromMonitorProcessing', $false, $zero)
+[System.Windows.Forms.Clipboard]::SetDataObject($do, $true)
+`;
     await new Promise<void>((resolve, reject) => {
-      const child = spawn("clip.exe", [], { stdio: ["pipe", "ignore", "ignore"] });
+      const child = spawn("powershell.exe", ["-NoProfile", "-STA", "-NonInteractive", "-Command", psSet], {
+        stdio: ["pipe", "ignore", "ignore"],
+      });
       child.on("error", reject);
       child.on("close", () => resolve());
       child.stdin.end(value, "utf8");
     });
+
+    if (autoClearSeconds > 0) {
+      const expectedHash = crypto.createHash("sha256").update(value, "utf8").digest("hex");
+      const cleanerScript = `
+        const { execFileSync } = require("node:child_process");
+        const crypto = require("node:crypto");
+        setTimeout(() => {
+          try {
+            const cur = execFileSync("powershell.exe", ["-NoProfile", "-STA", "-NonInteractive", "-Command", "[Console]::Out.Write((Get-Clipboard -Raw))"], { encoding: "utf8" });
+            const h = crypto.createHash("sha256").update(cur, "utf8").digest("hex");
+            if (h === "${expectedHash}") {
+              execFileSync("powershell.exe", ["-NoProfile", "-STA", "-NonInteractive", "-Command", "Set-Clipboard -Value $null"]);
+            }
+          } catch {}
+        }, ${autoClearSeconds * 1000});
+      `;
+      const detached = spawn(process.execPath, ["-e", cleanerScript], { detached: true, stdio: "ignore" });
+      detached.unref();
+    }
     return;
   }
 

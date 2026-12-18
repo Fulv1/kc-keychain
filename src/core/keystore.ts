@@ -82,6 +82,8 @@ public static extern bool CredReadW(string target, uint type, int reservedFlag, 
 public static extern bool CredWriteW([In] ref CREDENTIAL userCredential, [In] uint flags);
 [DllImport("Advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
 public static extern bool CredDeleteW(string target, uint type, int flags);
+[DllImport("Advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+public static extern bool CredEnumerateW(string filter, uint flags, out int count, out IntPtr pCredentials);
 [DllImport("Advapi32.dll", SetLastError = true)]
 public static extern void CredFree([In] IntPtr cred);
 '@
@@ -164,6 +166,47 @@ export async function keystoreBatchMetadataAsync(
       .join("");
     const r = await runStdinProcessAsync("/usr/bin/security", ["-i"], batch);
     return parseMacBatchMetadataOutput(r.stdout, queries);
+  }
+
+  if (platform === "win32") {
+    for (const q of queries) {
+      empty.set(`${q.service}\u0000${q.account}`, { exists: false });
+    }
+    const script = `${WIN_CRED_PS}
+$count = 0
+$pCreds = [IntPtr]::Zero
+if ([KcWin32.Cred]::CredEnumerateW($null, 0, [ref]$count, [ref]$pCreds)) {
+  try {
+    $ptrSize = [IntPtr]::Size
+    for ($i = 0; $i -lt $count; $i++) {
+      $itemPtr = [Runtime.InteropServices.Marshal]::ReadIntPtr($pCreds, $i * $ptrSize)
+      $c = [Runtime.InteropServices.Marshal]::PtrToStructure($itemPtr, [Type][KcWin32.Cred+CREDENTIAL])
+      if ($c.Type -eq 1 -and $c.TargetName) {
+        $ft = (([int64]$c.LastWritten.dwHighDateTime) -shl 32) -bor ([uint32]$c.LastWritten.dwLowDateTime)
+        $dt = [DateTime]::FromFileTimeUtc($ft).ToString('yyyy-MM-dd HH:mm')
+        [Console]::Out.WriteLine("$($c.TargetName)|$dt")
+      }
+    }
+  } finally { [KcWin32.Cred]::CredFree($pCreds) }
+}`;
+    const r = await runStdinProcessAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "-"], script);
+    if (r.code === 0) {
+      const targetLookup = new Map<string, string>();
+      for (const q of queries) {
+        targetLookup.set(winTarget(q.service, q.account), `${q.service}\u0000${q.account}`);
+      }
+      for (const line of r.stdout.split(/\r?\n/)) {
+        const sep = line.lastIndexOf("|");
+        if (sep <= 0) continue;
+        const tName = line.slice(0, sep);
+        const mdat = line.slice(sep + 1).trim();
+        const k = targetLookup.get(tName);
+        if (k) {
+          empty.set(k, { exists: true, mdat });
+        }
+      }
+    }
+    return empty;
   }
 
   // Fallback for Windows / Linux: parallel non-decrypting / lookup checks
